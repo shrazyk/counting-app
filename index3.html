@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Proof">
+<title>Proof</title>
+<style>
+/* colors */
+:root { --bg: #17122b; --card: #272046; --text: #fff; --muted: #aca3cf; --hot: #ff6b5e; --mint: #5ef2c2; }
+
+/* basics */
+* { box-sizing: border-box; margin: 0; }
+body {
+  overflow-x: hidden;
+  max-width: 520px; margin: auto;
+  padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 110px);
+  background: var(--bg); color: var(--text);
+  font: 16px ui-rounded, -apple-system, sans-serif;
+}
+h1 { font-size: 32px; margin-bottom: 16px; }
+h2 { font-size: 18px; margin: 22px 0 10px; }
+p { color: var(--muted); }
+button, input, select {
+  font: inherit; color: var(--text); background: var(--card);
+  border: 0; border-radius: 16px; padding: 12px 16px;
+}
+button { transition: transform .15s; }
+button:active { transform: scale(.92); }
+input, select { width: 100%; margin-bottom: 10px; }
+.hot { background: var(--hot); font-weight: 700; }
+.two { display: flex; gap: 10px; margin-top: 10px; }
+.two > * { flex: 1; }
+
+/* streak cards */
+.row { display: flex; align-items: center; gap: 12px; background: var(--card); border-radius: 22px; padding: 14px; margin-bottom: 10px; }
+.row div { flex: 1; }
+.row b { display: block; }
+.big { font-size: 26px; font-weight: 800; color: var(--hot); }
+.done { box-shadow: inset 0 0 0 2px var(--mint); }
+
+/* memories */
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+figure { position: relative; }
+figure img { display: block; width: 100%; aspect-ratio: 3/4; object-fit: cover; border-radius: 12px; }
+figcaption { position: absolute; left: 4px; bottom: 4px; background: #000a; border-radius: 8px; padding: 2px 6px; font-size: 12px; }
+
+/* calendar */
+.calendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.calendar i { display: grid; place-items: center; aspect-ratio: 1; border-radius: 8px; background: var(--card); font-style: normal; font-size: 12px; }
+.calendar i.on { background: var(--mint); color: var(--bg); font-weight: 800; }
+
+/* bottom bar */
+nav {
+  position: fixed; left: 0; right: 0; bottom: 0;
+  display: flex; justify-content: space-around; align-items: center;
+  padding: 8px 4px calc(env(safe-area-inset-bottom) + 8px);
+  background: #100c20;
+}
+nav button { background: none; color: var(--muted); font-size: 13px; padding: 10px; }
+nav button.active { color: var(--text); font-weight: 800; }
+#shutter { flex: none; width: 74px; height: 74px; margin-top: -34px; border: 6px solid #fff; border-radius: 50%; background: var(--hot); }
+
+/* popup */
+dialog {
+  width: 100%; height: 100%; max-width: 100%; max-height: 100%;
+  padding: calc(env(safe-area-inset-top) + 16px) 16px 24px;
+  border: 0; background: var(--bg); color: var(--text);
+}
+dialog img { width: 100%; max-height: 60vh; object-fit: contain; border-radius: 22px; margin-bottom: 12px; }
+
+/* animations */
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } }
+@keyframes from-right { from { opacity: 0; transform: translateX(100%); } }
+@keyframes from-left { from { opacity: 0; transform: translateX(-100%); } }
+.from-right { animation: from-right .5s cubic-bezier(.3, 1.25, .5, 1); }
+.from-left { animation: from-left .5s cubic-bezier(.3, 1.25, .5, 1); }
+@keyframes slide-up { from { transform: translateY(100%); } }
+@keyframes pop { 50% { transform: scale(1.6) rotate(-10deg); } }
+.enter > * { animation: rise .3s ease-out backwards; }
+.enter > :nth-child(3) { animation-delay: .05s; }
+.enter > :nth-child(4) { animation-delay: .1s; }
+.enter > :nth-child(n+5) { animation-delay: .15s; }
+dialog[open] { animation: slide-up .3s ease-out; }
+.pop { display: inline-block; animation: pop .6s .1s; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+
+<main id="view"></main>
+
+<nav>
+  <button data-tab="home" data-text="streaks"></button>
+  <button data-tab="memories" data-text="memories"></button>
+  <button id="shutter" aria-label="Add proof"></button>
+  <button data-tab="stats" data-text="stats"></button>
+  <button data-tab="settings" data-text="settings"></button>
+</nav>
+
+<input type="file" id="camera" accept="image/*" hidden>
+<input type="file" id="restore" accept=".json" hidden>
+<dialog id="sheet"></dialog>
+
+<script>
+// text: change the words in quotes
+const TEXT = {
+  streaks: 'Streaks',
+  memories: 'Memories',
+  stats: 'Stats',
+  settings: 'Settings',
+  addProof: 'Add proof',
+  noHabits: 'Add a habit in Settings.',
+  today: '× today',
+  notToday: 'Not done today',
+  noFavorites: 'No favorites yet.',
+  noProof: 'Tap the big button to add your first proof.',
+  all: 'All',
+  favorites: '♥ Favorites',
+  total: 'Total times',
+  proofDays: 'Days with proof',
+  lastDays: 'Last 35 days',
+  habits: 'Habits',
+  remove: 'Remove',
+  newHabit: 'New habit',
+  addHabit: 'Add habit',
+  backup: 'Backup',
+  saveBackup: 'Save backup',
+  restoreBackup: 'Restore backup',
+  question: 'How did you do it?',
+  discard: 'Discard',
+  saveProof: 'Save proof',
+  noNote: 'No note',
+  favorite: '♡ Favorite',
+  favorited: '♥ Favorited',
+  delete: 'Delete',
+  confirm: 'Tap to confirm',
+  close: 'Close',
+  saveFailed: 'Could not save. Storage may be full.',
+  badBackup: 'That file is not a Proof backup.',
+  noStorage: 'Storage is unavailable. Turn off private browsing and reload.',
+};
+
+// state
+let data = { habits: ['Workout'], logs: [] };
+let database;
+let currentTab = 'home';
+let onlyFavorites = false;
+let newPhoto;
+let justSaved;
+
+// helpers
+const $ = selector => document.querySelector(selector);
+const escapeHtml = text => String(text).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const dayKey = time => new Date(time).toLocaleDateString('sv');
+const clock = time => new Date(time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+const longDate = time => new Date(time).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+function daysAgo(count) {
+  const date = new Date();
+  date.setDate(date.getDate() - count);
+  return date;
+}
+
+function countStreak(logs) {
+  const days = new Set(logs.map(log => dayKey(log.time)));
+  let back = days.has(dayKey(daysAgo(0))) ? 0 : 1;
+  let streak = 0;
+  while (days.has(dayKey(daysAgo(back)))) {
+    streak++;
+    back++;
+  }
+  return streak;
+}
+
+// storage
+function openDatabase() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open('proof', 1);
+    request.onupgradeneeded = () => request.result.createObjectStore('s');
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+function loadData() {
+  return new Promise((resolve, reject) => {
+    const request = database.transaction('s').objectStore('s').get('data');
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+function saveData() {
+  const transaction = database.transaction('s', 'readwrite');
+  transaction.objectStore('s').put(data, 'data');
+  transaction.onabort = () => showMessage(TEXT.saveFailed);
+}
+
+function showMessage(text) {
+  $('#view').insertAdjacentHTML('afterbegin', `<p>${text}</p>`);
+}
+
+// screens
+function homeScreen() {
+  const cards = data.habits.map(habit => {
+    const logs = data.logs.filter(log => log.habit === habit);
+    const today = logs.filter(log => dayKey(log.time) === dayKey(Date.now())).length;
+    return `
+      <div class="row ${today ? 'done' : ''}">
+        <div><b>${escapeHtml(habit)}</b><p>${today ? today + TEXT.today : TEXT.notToday}</p></div>
+        <span class="big ${habit === justSaved ? 'pop' : ''}">🔥 ${countStreak(logs)}</span>
+      </div>`;
+  });
+  return `<h1>${TEXT.streaks}</h1>` + (cards.join('') || `<p>${TEXT.noHabits}</p>`);
+}
+
+function photoTile(log) {
+  return `
+    <figure data-open="${data.logs.indexOf(log)}">
+      <img src="${escapeHtml(log.photo)}" alt="${escapeHtml(log.habit)}">
+      <figcaption>${log.fav ? '♥ ' : ''}${clock(log.time)}</figcaption>
+    </figure>`;
+}
+
+function memoriesScreen() {
+  const logs = data.logs
+    .filter(log => !onlyFavorites || log.fav)
+    .sort((a, b) => b.time - a.time);
+
+  const days = {};
+  for (const log of logs) {
+    (days[dayKey(log.time)] ||= []).push(log);
+  }
+
+  const sections = Object.values(days).map(dayLogs => `
+    <h2>${longDate(dayLogs[0].time)}</h2>
+    <div class="grid">${dayLogs.map(photoTile).join('')}</div>`);
+
+  const empty = onlyFavorites ? TEXT.noFavorites : TEXT.noProof;
+
+  return `
+    <h1>${TEXT.memories}</h1>
+    <div class="two">
+      <button data-action="showAll" class="${onlyFavorites ? '' : 'hot'}">${TEXT.all}</button>
+      <button data-action="showFavorites" class="${onlyFavorites ? 'hot' : ''}">${TEXT.favorites}</button>
+    </div>
+    ${sections.join('') || `<p>${empty}</p>`}`;
+}
+
+function statsScreen() {
+  const days = new Set(data.logs.map(log => dayKey(log.time)));
+  let calendar = '';
+  for (let back = 34; back >= 0; back--) {
+    const date = daysAgo(back);
+    calendar += `<i class="${days.has(dayKey(date)) ? 'on' : ''}">${date.getDate()}</i>`;
+  }
+  return `
+    <h1>${TEXT.stats}</h1>
+    <div class="row"><div><p>${TEXT.total}</p></div><span class="big">${data.logs.length}</span></div>
+    <div class="row"><div><p>${TEXT.proofDays}</p></div><span class="big">${days.size}</span></div>
+    <h2>${TEXT.lastDays}</h2>
+    <div class="calendar">${calendar}</div>`;
+}
+
+function settingsScreen() {
+  const habits = data.habits.map((habit, index) => `
+    <div class="row">
+      <div>${escapeHtml(habit)}</div>
+      <button data-action="removeHabit" data-index="${index}">${TEXT.remove}</button>
+    </div>`);
+  return `
+    <h1>${TEXT.settings}</h1>
+    <h2>${TEXT.habits}</h2>
+    ${habits.join('')}
+    <input id="name" placeholder="${TEXT.newHabit}" maxlength="30">
+    <button class="hot" data-action="addHabit">${TEXT.addHabit}</button>
+    <h2>${TEXT.backup}</h2>
+    <div class="two">
+      <button data-action="backup">${TEXT.saveBackup}</button>
+      <button data-action="restore">${TEXT.restoreBackup}</button>
+    </div>`;
+}
+
+const screens = { home: homeScreen, memories: memoriesScreen, stats: statsScreen, settings: settingsScreen };
+
+function render(animation = '') {
+  const view = $('#view');
+  view.className = '';
+  view.innerHTML = screens[currentTab]();
+  void view.offsetWidth;
+  view.className = animation;
+  document.querySelectorAll('[data-tab]').forEach(button => {
+    button.classList.toggle('active', button.dataset.tab === currentTab);
+  });
+}
+
+function goTo(tab) {
+  const order = Object.keys(screens);
+  const move = order.indexOf(tab) - order.indexOf(currentTab);
+  currentTab = tab;
+  render(move > 0 ? 'from-right' : move < 0 ? 'from-left' : '');
+}
+
+// popups
+function openSheet(html) {
+  $('#sheet').innerHTML = html;
+  $('#sheet').showModal();
+}
+
+function newProofSheet() {
+  const options = data.habits.map(habit => `<option>${escapeHtml(habit)}</option>`);
+  openSheet(`
+    <img src="${newPhoto}" alt="Your proof">
+    <select id="habit">${options.join('')}</select>
+    <input id="note" placeholder="${TEXT.question}">
+    <div class="two">
+      <button data-action="close">${TEXT.discard}</button>
+      <button class="hot" data-action="saveProof">${TEXT.saveProof}</button>
+    </div>`);
+}
+
+function photoSheet(index) {
+  const log = data.logs[index];
+  openSheet(`
+    <img src="${escapeHtml(log.photo)}" alt="Proof">
+    <h2>${escapeHtml(log.habit)}</h2>
+    <p>${longDate(log.time)}, ${clock(log.time)}</p>
+    <p>${escapeHtml(log.note || TEXT.noNote)}</p>
+    <div class="two">
+      <button data-action="favorite" data-index="${index}">${log.fav ? TEXT.favorited : TEXT.favorite}</button>
+      <button data-action="deleteProof" data-index="${index}">${TEXT.delete}</button>
+      <button class="hot" data-action="close">${TEXT.close}</button>
+    </div>`);
+}
+
+// button actions
+const actions = {
+  close: () => $('#sheet').close(),
+
+  saveProof() {
+    justSaved = $('#habit').value;
+    data.logs.push({ habit: justSaved, note: $('#note').value.trim(), time: Date.now(), photo: newPhoto });
+    saveData();
+    $('#sheet').close();
+    goTo('home');
+    justSaved = null;
+  },
+
+  showAll() {
+    onlyFavorites = false;
+    render('enter');
+  },
+
+  showFavorites() {
+    onlyFavorites = true;
+    render('enter');
+  },
+
+  favorite(button) {
+    const log = data.logs[button.dataset.index];
+    log.fav = !log.fav;
+    saveData();
+    render();
+    button.textContent = log.fav ? TEXT.favorited : TEXT.favorite;
+  },
+
+  deleteProof(button) {
+    if (button.textContent === TEXT.delete) {
+      button.textContent = TEXT.confirm;
+      return;
+    }
+    data.logs.splice(button.dataset.index, 1);
+    saveData();
+    $('#sheet').close();
+    render();
+  },
+
+  addHabit() {
+    const name = $('#name').value.trim();
+    if (!name || data.habits.includes(name)) return;
+    data.habits.push(name);
+    saveData();
+    render();
+  },
+
+  removeHabit(button) {
+    data.habits.splice(button.dataset.index, 1);
+    saveData();
+    render();
+  },
+
+  backup() {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
+    link.download = `proof-${dayKey(Date.now())}.json`;
+    link.click();
+  },
+
+  restore: () => $('#restore').click()
+};
+
+document.onclick = event => {
+  const target = event.target.closest('button, [data-open]');
+  if (!target || !database) return;
+  const { tab, action, open } = target.dataset;
+
+  if (tab) goTo(tab);
+  if (action) actions[action](target);
+  if (open !== undefined) photoSheet(open);
+  if (target.id === 'shutter') {
+    if (data.habits.length) $('#camera').click();
+    else goTo('settings');
+  }
+};
+
+// files
+function shrinkPhoto(file) {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => {
+      const scale = Math.min(1, 1280 / Math.max(image.width, image.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = image.width * scale;
+      canvas.height = image.height * scale;
+      canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(image.src);
+      resolve(canvas.toDataURL('image/jpeg', 0.8));
+    };
+    image.onerror = reject;
+    image.src = URL.createObjectURL(file);
+  });
+}
+
+$('#camera').onchange = async event => {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+  newPhoto = await shrinkPhoto(file);
+  newProofSheet();
+};
+
+$('#restore').onchange = async event => {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+  try {
+    const backup = JSON.parse(await file.text());
+    if (!Array.isArray(backup.habits) || !Array.isArray(backup.logs)) throw new Error();
+    data = backup;
+    saveData();
+    render();
+  } catch {
+    showMessage(TEXT.badBackup);
+  }
+};
+
+// start
+async function start() {
+  try {
+    database = await openDatabase();
+    data = (await loadData()) || data;
+    navigator.storage?.persist?.();
+    render('enter');
+  } catch {
+    showMessage(TEXT.noStorage);
+  }
+}
+
+document.querySelectorAll('[data-text]').forEach(el => el.textContent = TEXT[el.dataset.text]);
+$('#shutter').ariaLabel = TEXT.addProof;
+start();
+</script>
+</body>
+</html>
