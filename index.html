@@ -6,6 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Proof">
 <title>Proof</title>
+<link rel="apple-touch-icon" href="icon.png">
 <style>
 /* colors */
 :root { --bg: #0e0e10; --card: #19191c; --text: #f4f4f5; --muted: #85858d; --hot: #ff6b5e; --mint: #5ef2c2; }
@@ -14,6 +15,7 @@
 * { box-sizing: border-box; margin: 0; }
 body {
   overflow-x: hidden;
+  min-height: 100vh;
   max-width: 520px; margin: auto;
   padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 110px);
   background: var(--bg); color: var(--text);
@@ -414,6 +416,29 @@ document.onclick = event => {
     else goTo('settings');
   }
 };
+
+// swiping
+let swipeStart;
+
+document.addEventListener('touchstart', event => {
+  const blocked = $('#sheet').open || event.touches.length > 1 || event.target.closest('nav, input, select');
+  swipeStart = blocked ? null : event.touches[0];
+}, { passive: true });
+
+document.addEventListener('touchend', event => {
+  if (!swipeStart || !database) return;
+  const x = event.changedTouches[0].clientX - swipeStart.clientX;
+  const y = event.changedTouches[0].clientY - swipeStart.clientY;
+  swipeStart = null;
+  if (Math.abs(x) < 60 || Math.abs(x) < Math.abs(y) * 1.5) return;
+
+  const order = Object.keys(screens);
+  const next = order[order.indexOf(currentTab) + (x < 0 ? 1 : -1)];
+  if (next) goTo(next);
+});
+
+// offline
+navigator.serviceWorker?.register('sw.js');
 
 // files
 function shrinkPhoto(file) {
