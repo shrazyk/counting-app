@@ -66,6 +66,14 @@ nav button { background: none; color: var(--muted); font-size: 12px; padding: 10
 nav button.active { color: var(--text); }
 #shutter { flex: none; width: 58px; height: 58px; padding: 0; border: 4px solid var(--bg); border-radius: 50%; background: var(--text); box-shadow: 0 0 0 2px var(--text); }
 
+/* tab pill */
+#pill {
+  position: absolute; top: 8px; left: 4px; width: calc((100% - 8px) / 5); height: 40px;
+  border-radius: 20px; background: var(--card); background-clip: content-box; padding: 0 5px;
+  transition: transform .45s cubic-bezier(.3, 1.35, .5, 1);
+}
+nav button { position: relative; }
+
 /* popup */
 dialog {
   width: 100%; height: 100%; max-width: 100%; max-height: 100%;
@@ -81,6 +89,8 @@ dialog img { width: 100%; max-height: 60vh; object-fit: contain; border-radius: 
 .from-right { animation: from-right .5s cubic-bezier(.3, 1.25, .5, 1); }
 .from-left { animation: from-left .5s cubic-bezier(.3, 1.25, .5, 1); }
 @keyframes slide-up { from { transform: translateY(100%); } }
+@keyframes slide-down { to { transform: translateY(100%); } }
+dialog.closing { animation: slide-down .25s ease-in forwards; }
 @keyframes pop { 50% { transform: scale(1.6) rotate(-10deg); } }
 .enter > * { animation: rise .3s ease-out backwards; }
 .enter > :nth-child(3) { animation-delay: .05s; }
@@ -96,6 +106,7 @@ dialog[open] { animation: slide-up .3s ease-out; }
 <main id="view"></main>
 
 <nav>
+  <span id="pill"></span>
   <button data-tab="home" data-text="streaks"></button>
   <button data-tab="memories" data-text="memories"></button>
   <button id="shutter" aria-label="Add proof"></button>
@@ -289,15 +300,21 @@ function settingsScreen() {
 
 const screens = { home: homeScreen, memories: memoriesScreen, stats: statsScreen, settings: settingsScreen };
 
+function movePill(tab) {
+  const column = { home: 0, memories: 1, stats: 3, settings: 4 }[tab];
+  $('#pill').style.transform = `translateX(${column * 100}%)`;
+  document.querySelectorAll('[data-tab]').forEach(button => {
+    button.classList.toggle('active', button.dataset.tab === tab);
+  });
+}
+
 function render(animation = '') {
   const view = $('#view');
   view.className = '';
   view.innerHTML = screens[currentTab]();
   void view.offsetWidth;
   view.className = animation;
-  document.querySelectorAll('[data-tab]').forEach(button => {
-    button.classList.toggle('active', button.dataset.tab === currentTab);
-  });
+  movePill(currentTab);
 }
 
 function goTo(tab) {
@@ -308,9 +325,21 @@ function goTo(tab) {
 }
 
 // popups
+let closeTimer;
+
+function closeSheet() {
+  $('#sheet').classList.add('closing');
+  closeTimer = setTimeout(() => {
+    $('#sheet').close();
+    $('#sheet').classList.remove('closing');
+  }, 250);
+}
+
 function openSheet(html) {
+  clearTimeout(closeTimer);
+  $('#sheet').classList.remove('closing');
   $('#sheet').innerHTML = html;
-  $('#sheet').showModal();
+  if (!$('#sheet').open) $('#sheet').showModal();
 }
 
 function newProofSheet() {
@@ -341,13 +370,13 @@ function photoSheet(index) {
 
 // button actions
 const actions = {
-  close: () => $('#sheet').close(),
+  close: () => closeSheet(),
 
   saveProof() {
     justSaved = $('#habit').value;
     data.logs.push({ habit: justSaved, note: $('#note').value.trim(), time: Date.now(), photo: newPhoto });
     saveData();
-    $('#sheet').close();
+    closeSheet();
     goTo('home');
     justSaved = null;
   },
@@ -377,7 +406,7 @@ const actions = {
     }
     data.logs.splice(button.dataset.index, 1);
     saveData();
-    $('#sheet').close();
+    closeSheet();
     render();
   },
 
@@ -486,6 +515,7 @@ function finishSwipe(change) {
   view.style.transition = transition;
   if (page) page.style.transition = transition;
   place(change ? -direction * innerWidth : 0);
+  if (change) movePill(tab);
   swipe = null;
   sliding = true;
 
