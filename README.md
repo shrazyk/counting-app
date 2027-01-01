@@ -9,7 +9,7 @@ A minimalist, local-first PWA counter and memory log — no accounts, no cloud, 
 
 ## Privacy & Storage
 
-Everything—including streaks, notes, backups, and **all photos/images**—is stored locally on your device in IndexedDB. Nothing is uploaded to a server.
+Everything—including streaks, notes, backups, and **all photos/images** — are stored locally on your device in IndexedDB. Nothing is uploaded to a server.
 
 Use **Settings → Backup** to export a JSON copy before clearing browser data or switching devices.
 
