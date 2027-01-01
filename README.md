@@ -29,3 +29,5 @@ Back up before you delete the Home Screen icon, clear website data or switch dev
 ## License
 
 AGPL-3.0, see [LICENSE](LICENSE).
+
+## it's vibecoded, made this out of boredom.
