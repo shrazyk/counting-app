@@ -1,377 +1,818 @@
 <!doctype html>
 <html lang="en">
+
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Counter">
-<title>Counter</title>
-<meta name="theme-color" content="#0e0e10">
-<link rel="apple-touch-icon" href="icon.png">
-<link rel="manifest" href="manifest.json">
-<style>
-/* colors */
-:root { --bg: #0e0e10; --card: #19191c; --text: #f4f4f5; --muted: #85858d; --hot: #ff6b5e; }
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Counter">
+  <title>Counter</title>
+  <meta name="theme-color" content="#0e0e10">
+  <link rel="apple-touch-icon" href="icon.png">
+  <link rel="manifest" href="manifest.json">
+  <style>
+    /* colors */
+    :root {
+      --bg: #0e0e10;
+      --card: #19191c;
+      --text: #f4f4f5;
+      --muted: #85858d;
+      --hot: #ff6b5e;
+      --inset: 16px;
+      --radius: 14px;
+    }
 
-:root { color-scheme: dark; }
-:root[data-theme='light'] { color-scheme: light; --bg: #ffffff; --card: #f0f0f3; --text: #141416; --muted: #6b6b73; --hot: #e8493c; }
+    :root {
+      color-scheme: dark;
+    }
 
-/* basics */
-html { overflow-x: hidden; scrollbar-width: none; }
-::-webkit-scrollbar { display: none; }
-* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: .4s; }
-body {
-  overflow-x: hidden;
-  touch-action: pan-y;
-  min-height: 100vh;
-  max-width: 520px; margin: auto;
-  padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 110px);
-  background: var(--bg); color: var(--text);
-  font: 16px ui-rounded, -apple-system, sans-serif;
-}
-h1 { font-size: 26px; font-weight: 600; margin-bottom: 20px; }
-h2 { font-size: 13px; font-weight: 500; color: var(--muted); margin: 24px 0 10px; }
-p { color: var(--muted); }
-button, input, select { 
-  font: inherit; color: var(--text); background: var(--card);
-  border: 0; border-radius: 12px; padding: 12px 16px;
- }
-input, button { -webkit-appearance: none; appearance: none; }
-input { background-clip: padding-box; outline: none; }
-input:focus { box-shadow: 0 0 0 2px var(--muted); }
-button { transition: transform .15s; }
-button:active { transform: scale(.92); }
-input, select { width: 100%; margin-bottom: 10px; }
-.row + input { margin-top: 14px; }
-.hot { background: var(--text); color: var(--bg); font-weight: 600; }
-.two { display: flex; gap: 10px; margin-top: 10px; }
-.two > * { flex: 1; }
+    :root[data-theme='light'] {
+      color-scheme: light;
+      --bg: #ffffff;
+      --card: #f0f0f3;
+      --text: #141416;
+      --muted: #6b6b73;
+      --hot: #e8493c;
+    }
 
-/* streak cards */
-.row { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--card); padding: 16px 2px; }
-.row div { flex: 1; }
-.row b { display: block; font-weight: 500; }
-.big { font-size: 20px; font-weight: 600; }
-.row:has(+ input) { border-bottom: 0; }
-#name { margin-top: 12px; }
+    /* basics */
+    html {
+      scrollbar-width: none;
+    }
 
-/* streaks */
-.hero { padding: 8px 0 26px; text-align: center; }
-.hero .flame { font-size: 40px; }
-.hero b { display: block; font-size: 76px; font-weight: 800; line-height: 1; letter-spacing: -3px; }
-.hero .status { display: inline-block; margin-top: 14px; padding: 7px 14px; border-radius: 20px; background: var(--card); font-size: 13px; }
-.hero .status.safe { background: var(--text); color: var(--bg); }
-.streak { margin-bottom: 10px; padding: 18px; border-radius: 24px; background: var(--card); }
-.streak header { display: flex; justify-content: space-between; align-items: center; }
-.streak header b { font-size: 18px; }
-.streak header span { font-size: 28px; font-weight: 700; }
-.week { display: grid; grid-template-columns: repeat(7, 1fr); margin-top: 14px; text-align: center; font-size: 11px; color: var(--muted); }
-.week i { display: block; width: 26px; height: 26px; margin: 6px auto 0; border-radius: 50%; border: 2px solid var(--muted); opacity: .35; }
-.week i.now { border-color: var(--text); opacity: 1; }
-.week i.later { border-style: dashed; }
-.week i.on { border-color: var(--text); background: var(--text); opacity: 1; }
+    ::-webkit-scrollbar {
+      display: none;
+    }
 
-/* memories */
-.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
-figure { position: relative; }
-figure img { display: block; width: 100%; aspect-ratio: 3/4; object-fit: cover; border-radius: 4px; }
-figcaption { position: absolute; left: 4px; bottom: 4px; background: #000a; color: #fff; border-radius: 8px; padding: 2px 6px; font-size: 12px; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
 
-/* calendar */
-.calendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
-.calendar i { display: grid; place-items: center; aspect-ratio: 1; border-radius: 8px; background: var(--card); font-style: normal; font-size: 12px; }
-.calendar i.on { background: var(--text); color: var(--bg); font-weight: 800; }
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+      animation-duration: .4s;
+    }
 
-/* bottom bar */
-nav { 
-  z-index: 1;
-  position: fixed; left: 0; right: 0; bottom: 0;
-  display: grid; grid-template-columns: repeat(5, 1fr); justify-items: center; align-items: center;
-  padding: 8px 4px calc(env(safe-area-inset-bottom) + 8px);
-  background: var(--bg); border-top: 1px solid var(--card);
- }
-nav button { background: none; color: var(--muted); font-size: 12px; padding: 10px; }
-nav button.active { color: var(--text); }
-#shutter { flex: none; width: 58px; height: 58px; padding: 0; border: 4px solid var(--bg); border-radius: 50%; background: var(--text); box-shadow: 0 0 0 2px var(--text); }
+    body {
+      overflow-x: clip;
+      touch-action: pan-y;
+      min-height: 100vh;
+      max-width: 520px;
+      margin: auto;
+      padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 110px);
+      background: var(--bg);
+      color: var(--text);
+      font: 16px ui-rounded, -apple-system, sans-serif;
+    }
 
-/* tab pill */
-#pill, nav button { grid-row: 1; height: 40px; }
-#pill {
-  grid-column: 1; justify-self: stretch; margin: 0 5px;
-  border-radius: 20px; background: var(--card);
-  transition: transform .5s cubic-bezier(.3, 1.25, .5, 1);
-}
-nav button { position: relative; }
-nav button:nth-of-type(1) { grid-column: 1; }
-nav button:nth-of-type(2) { grid-column: 2; }
-nav button:nth-of-type(3) { grid-column: 3; }
-nav button:nth-of-type(4) { grid-column: 4; }
-nav button:nth-of-type(5) { grid-column: 5; }
+    h1 {
+      font-size: 26px;
+      font-weight: 600;
+      margin-bottom: 20px;
+    }
 
-/* switches */
-.seg { position: relative; display: grid; grid-template-columns: 1fr 1fr; margin-top: 10px; padding: 3px; border-radius: 15px; background: var(--card); }
-.seg::before { content: ''; position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 12px; background: var(--text); transition: transform .45s cubic-bezier(.3, 1.1, .4, 1); }
-.seg.second::before { transform: translateX(100%); }
-.seg button { position: relative; background: none; transition: color .3s, transform .15s; }
-.seg button.on { color: var(--bg); font-weight: 600; }
+    h2 {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--muted);
+      margin: 24px 0 10px;
+    }
 
-/* shared alignment and cards: text starts 19px in everywhere */
-h1, h2, h3, main > p, .empty { padding-left: 19px; }
-.empty { margin-top: 28px; padding-right: 19px; }
-.seg button { text-align: left; padding-left: 16px; }
-input, select { padding: 14px 19px; border-radius: 16px; }
-main button { border-radius: 16px; }
-.row { margin-bottom: 10px; padding: 18px 19px; border: 0; border-radius: 24px; background: var(--card); }
-.row button { background: var(--bg); }
-.row button.hot { background: var(--text); }
-.streak { padding: 18px 19px; }
+    p {
+      color: var(--muted);
+    }
 
-/* popup */
-dialog {
-  width: 100%; height: 100%; max-width: 100%; max-height: 100%;
-  padding: calc(env(safe-area-inset-top) + 16px) 16px 24px;
-  border: 0; background: var(--bg); color: var(--text);
-}
-dialog img { width: 100%; max-height: 60vh; object-fit: contain; border-radius: 22px; margin-bottom: 12px; }
+    button,
+    input,
+    select {
+      font: inherit;
+      color: var(--text);
+      background: var(--card);
+      border: 0;
+      border-radius: var(--radius);
+      padding: 14px var(--inset);
+    }
 
-video { width: 100%; height: 60vh; object-fit: cover; border-radius: 22px; background: #000; }
+    input,
+    button {
+      -webkit-appearance: none;
+      appearance: none;
+    }
 
-/* animations */
-@keyframes rise { from { opacity: 0; transform: translateY(18px); } }
-@keyframes from-right { from { opacity: 0; transform: translateX(100%); } }
-@keyframes from-left { from { opacity: 0; transform: translateX(-100%); } }
-.from-right { animation: from-right .5s cubic-bezier(.3, 1.25, .5, 1); }
-.from-left { animation: from-left .5s cubic-bezier(.3, 1.25, .5, 1); }
-@keyframes slide-up { from { transform: translateY(100%); } }
-@keyframes slide-down { to { transform: translateY(100%); } }
-dialog[open].closing { animation: slide-down .3s cubic-bezier(.4, 0, 1, 1) forwards; }
-@keyframes pop { 50% { transform: scale(1.6) rotate(-10deg); } }
-.enter > * { animation: rise .3s ease-out backwards; }
-.enter > :nth-child(3) { animation-delay: .05s; }
-.enter > :nth-child(4) { animation-delay: .1s; }
-.enter > :nth-child(n+5) { animation-delay: .15s; }
-dialog { box-shadow: 0 100px 0 var(--bg); scrollbar-width: none; }
-dialog[open] { animation: slide-up .45s cubic-bezier(.3, 1.1, .4, 1); }
-dialog > * { animation: rise .3s ease-out backwards; }
-.pop { display: inline-block; animation: pop .6s .1s; }
-@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+    input {
+      background-clip: padding-box;
+      outline: none;
+    }
 
-/* alignment: headings and cards share the left edge, text inside cards starts --inset in */
-:root { --inset: 16px; --radius: 14px; }
-h1, h2, h3, main > p, .empty { padding-left: 0; padding-right: 0; }
-.row, .streak, .hero { padding-left: var(--inset); padding-right: var(--inset); }
-input, select, main button, dialog button { padding-left: var(--inset); text-align: left; }
-.seg button { padding-left: calc(var(--inset) - 3px); }
-.hero { text-align: left; }
+    input:focus {
+      box-shadow: 0 0 0 2px var(--muted);
+    }
 
-/* corners */
-.row, .streak, input, select, main button, dialog button, .seg, dialog img, video, #pill, .hero .status, .update { border-radius: var(--radius); }
-.seg button, .seg::before { border-radius: calc(var(--radius) - 3px); }
-figure img, .calendar i { border-radius: 8px; }
-@supports (corner-shape: squircle) {
-  :root { --radius: 22px; }
-  .row, .streak, input, select, main button, dialog button, .seg, .seg button, .seg::before, dialog img, video, #pill, .hero .status, figure img, .calendar i { corner-shape: squircle; }
-}
-</style>
+    button {
+      transition: transform .15s;
+      text-align: center;
+    }
+
+    button:active {
+      transform: scale(.92);
+    }
+
+    input,
+    select {
+      width: 100%;
+      margin-bottom: 10px;
+      text-align: left;
+    }
+
+    .row+input {
+      margin-top: 14px;
+    }
+
+    .hot {
+      background: var(--text);
+      color: var(--bg);
+      font-weight: 600;
+    }
+
+    .two {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .two>* {
+      flex: 1;
+    }
+
+    /* prevent flex/grid text clipping */
+    .row div,
+    .streak header div,
+    figure,
+    figcaption,
+    h1,
+    h2,
+    p {
+      min-width: 0;
+      overflow-wrap: break-word;
+      word-break: break-word;
+    }
+
+    /* cards & rows */
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+      padding: 18px var(--inset);
+      border-radius: var(--radius);
+      background: var(--card);
+    }
+
+    .row div {
+      flex: 1;
+    }
+
+    .row b {
+      display: block;
+      font-weight: 500;
+    }
+
+    .row button {
+      background: var(--bg);
+      padding: 10px 14px;
+    }
+
+    .row button.hot {
+      background: var(--text);
+    }
+
+    .big {
+      font-size: 20px;
+      font-weight: 600;
+    }
+
+    #name {
+      margin-top: 12px;
+    }
+
+    /* streaks & centered hero */
+    .hero {
+      padding: 8px var(--inset) 26px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .hero .flame {
+      font-size: 40px;
+    }
+
+    .hero b {
+      display: block;
+      font-size: 76px;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -3px;
+    }
+
+    .hero .status {
+      display: inline-block;
+      margin-top: 14px;
+      padding: 7px 14px;
+      border-radius: var(--radius);
+      background: var(--card);
+      font-size: 13px;
+    }
+
+    .hero .status.safe {
+      background: var(--text);
+      color: var(--bg);
+    }
+
+    .streak {
+      margin-bottom: 10px;
+      padding: 18px var(--inset);
+      border-radius: var(--radius);
+      background: var(--card);
+    }
+
+    .streak header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .streak header b {
+      font-size: 18px;
+    }
+
+    .streak header span {
+      font-size: 28px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .week {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      margin-top: 14px;
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .week i {
+      display: block;
+      width: 26px;
+      height: 26px;
+      margin: 6px auto 0;
+      border-radius: 50%;
+      border: 2px solid var(--muted);
+      opacity: .35;
+    }
+
+    .week i.now {
+      border-color: var(--text);
+      opacity: 1;
+    }
+
+    .week i.later {
+      border-style: dashed;
+    }
+
+    .week i.on {
+      border-color: var(--text);
+      background: var(--text);
+      opacity: 1;
+    }
+
+    /* memories */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2px;
+    }
+
+    figure {
+      position: relative;
+    }
+
+    figure img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 3/4;
+      object-fit: cover;
+      border-radius: 8px;
+    }
+
+    figcaption {
+      position: absolute;
+      left: 4px;
+      bottom: 4px;
+      background: #000a;
+      color: #fff;
+      border-radius: 8px;
+      padding: 2px 6px;
+      font-size: 12px;
+      max-width: calc(100% - 8px);
+    }
+
+    .empty {
+      margin-top: 28px;
+      text-align: center;
+    }
+
+    /* calendar */
+    .calendar {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+    }
+
+    .calendar i {
+      display: grid;
+      place-items: center;
+      aspect-ratio: 1;
+      border-radius: 8px;
+      background: var(--card);
+      font-style: normal;
+      font-size: 12px;
+    }
+
+    .calendar i.on {
+      background: var(--text);
+      color: var(--bg);
+      font-weight: 800;
+    }
+
+    /* bottom bar - fixed text clipping & pill alignment */
+    nav {
+      z-index: 1;
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      max-width: 520px;
+      margin: auto;
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      align-items: center;
+      padding: 8px 6px calc(env(safe-area-inset-bottom) + 8px);
+      background: var(--bg);
+      border-top: 1px solid var(--card);
+    }
+
+    nav button {
+      position: relative;
+      background: none;
+      color: var(--muted);
+      font-size: 12px;
+      padding: 0 2px;
+      width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    nav button.active {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    #shutter {
+      justify-self: center;
+      width: 58px;
+      height: 58px;
+      padding: 0;
+      border: 4px solid var(--bg);
+      border-radius: 50%;
+      background: var(--text);
+      box-shadow: 0 0 0 2px var(--text);
+    }
+
+    /* tab pill - exact column width */
+    #pill,
+    nav button {
+      grid-row: 1;
+      height: 40px;
+    }
+
+    #pill {
+      grid-column: 1;
+      width: calc(100% - 6px);
+      justify-self: center;
+      border-radius: var(--radius);
+      background: var(--card);
+      transition: transform .5s cubic-bezier(.3, 1.25, .5, 1);
+    }
+
+    nav button:nth-of-type(1) {
+      grid-column: 1;
+    }
+
+    nav button:nth-of-type(2) {
+      grid-column: 2;
+    }
+
+    nav button:nth-of-type(3) {
+      grid-column: 3;
+    }
+
+    nav button:nth-of-type(4) {
+      grid-column: 4;
+    }
+
+    nav button:nth-of-type(5) {
+      grid-column: 5;
+    }
+
+    /* switches */
+    .seg {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      margin-top: 10px;
+      padding: 3px;
+      border-radius: var(--radius);
+      background: var(--card);
+    }
+
+    .seg::before {
+      content: '';
+      position: absolute;
+      top: 3px;
+      bottom: 3px;
+      left: 3px;
+      width: calc(50% - 3px);
+      border-radius: calc(var(--radius) - 3px);
+      background: var(--text);
+      transition: transform .45s cubic-bezier(.3, 1.1, .4, 1);
+    }
+
+    .seg.second::before {
+      transform: translateX(100%);
+    }
+
+    .seg button {
+      position: relative;
+      background: none;
+      padding: 10px 8px;
+      text-align: center;
+      transition: color .3s, transform .15s;
+    }
+
+    .seg button.on {
+      color: var(--bg);
+      font-weight: 600;
+    }
+
+    /* popup */
+    dialog {
+      width: 100%;
+      height: 100%;
+      max-width: 520px;
+      max-height: 100%;
+      margin: auto;
+      padding: calc(env(safe-area-inset-top) + 16px) 16px 24px;
+      border: 0;
+      background: var(--bg);
+      color: var(--text);
+      box-shadow: 0 100px 0 var(--bg);
+      scrollbar-width: none;
+    }
+
+    dialog img {
+      width: 100%;
+      max-height: 60vh;
+      object-fit: contain;
+      border-radius: var(--radius);
+      margin-bottom: 12px;
+    }
+
+    video {
+      width: 100%;
+      height: 60vh;
+      object-fit: cover;
+      border-radius: var(--radius);
+      background: #000;
+    }
+
+    /* animations */
+    @keyframes rise {
+      from {
+        opacity: 0;
+        transform: translateY(18px);
+      }
+    }
+
+    @keyframes from-right {
+      from {
+        opacity: 0;
+        transform: translateX(100%);
+      }
+    }
+
+    @keyframes from-left {
+      from {
+        opacity: 0;
+        transform: translateX(-100%);
+      }
+    }
+
+    .from-right {
+      animation: from-right .5s cubic-bezier(.3, 1.25, .5, 1);
+    }
+
+    .from-left {
+      animation: from-left .5s cubic-bezier(.3, 1.25, .5, 1);
+    }
+
+    @keyframes slide-up {
+      from {
+        transform: translateY(100%);
+      }
+    }
+
+    @keyframes slide-down {
+      to {
+        transform: translateY(100%);
+      }
+    }
+
+    dialog[open].closing {
+      animation: slide-down .3s cubic-bezier(.4, 0, 1, 1) forwards;
+    }
+
+    @keyframes pop {
+      50% {
+        transform: scale(1.6) rotate(-10deg);
+      }
+    }
+
+    .enter>* {
+      animation: rise .3s ease-out backwards;
+    }
+
+    .enter> :nth-child(3) {
+      animation-delay: .05s;
+    }
+
+    .enter> :nth-child(4) {
+      animation-delay: .1s;
+    }
+
+    .enter> :nth-child(n+5) {
+      animation-delay: .15s;
+    }
+
+    dialog[open] {
+      animation: slide-up .45s cubic-bezier(.3, 1.1, .4, 1);
+    }
+
+    dialog>* {
+      animation: rise .3s ease-out backwards;
+    }
+
+    .pop {
+      display: inline-block;
+      animation: pop .6s .1s;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+
+    /* corners */
+    @supports (corner-shape: squircle) {
+      :root {
+        --radius: 22px;
+      }
+
+      .row,
+      .streak,
+      input,
+      select,
+      main button,
+      dialog button,
+      .seg,
+      .seg button,
+      .seg::before,
+      dialog img,
+      video,
+      #pill,
+      .hero .status,
+      figure img,
+      .calendar i {
+        corner-shape: squircle;
+      }
+    }
+  </style>
 </head>
+
 <body>
 
-<main id="view"></main>
+  <main id="view"></main>
 
-<nav>
-  <span id="pill"></span>
-  <button data-tab="home" data-text="streaks"></button>
-  <button data-tab="memories" data-text="memories"></button>
-  <button id="shutter" aria-label="Add proof"></button>
-  <button data-tab="stats" data-text="stats"></button>
-  <button data-tab="settings" data-text="settings"></button>
-</nav>
+  <nav>
+    <span id="pill"></span>
+    <button data-tab="home" data-text="streaks"></button>
+    <button data-tab="memories" data-text="memories"></button>
+    <button id="shutter" aria-label="Add proof"></button>
+    <button data-tab="stats" data-text="stats"></button>
+    <button data-tab="settings" data-text="settings"></button>
+  </nav>
 
-<input type="file" id="camera" accept="image/*" hidden>
-<input type="file" id="restore" accept=".json,.txt,application/json,text/plain" hidden>
-<dialog id="sheet"></dialog>
+  <input type="file" id="camera" accept="image/*" hidden>
+  <input type="file" id="restore" accept=".json,.txt,application/json,text/plain" hidden>
+  <dialog id="sheet"></dialog>
 
-<script>
-// bump this on every release
-const VERSION = '0.2.4';
+  <script>
+    // bump this on every release
+    const VERSION = '0.2.5';
 
-// text: change the words in quotes
-const TEXT = {
-  shareBackup: 'Share backup',
-  takePhoto: 'Take photo',
-  flip: 'Flip',
-  gallery: 'Gallery',
-  noCamera: 'Could not open the camera. Allow camera access, or pick from the gallery.',
-  byCategory: 'By category',
-  byDay: 'By day',
-  theme: 'Theme',
-  dark: 'Dark',
-  light: 'Light',
-  version: 'Version',
-  newVersion: 'New version available! → ',
-  update: 'Update',
-  streaks: 'Streaks',
-  memories: 'Memories',
-  stats: 'Stats',
-  settings: 'Settings',
-  addProof: 'Add memory',
-  noCategories: 'Add a category in Settings.',
-  today: '× today',
-  dayStreak: 'day streak',
-  safe: 'Safe for today',
-  keepIt: 'Add a memory to keep it going',
-  startIt: 'Add a memory to start a streak',
-  weekdays: ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'],
-  notToday: 'Nothing today yet...',
-  noFavorites: 'No favorites yet.',
-  noProof: 'Tap the big button to add your first memory.',
-  all: 'All',
-  favorites: '♥ Favorites',
-  total: 'Total memories',
-  proofDays: 'Active days',
-  lastDays: 'Last 35 days',
-  categories: 'Categories',
-  remove: 'Remove',
-  newCategory: 'New category',
-  addCategory: 'Add category',
-  backup: 'Backup',
-  saveBackup: 'Save backup',
-  restoreBackup: 'Restore backup',
-  question: 'Add note (Optional)',
-  discard: 'Discard',
-  saveProof: 'Save memory',
-  noNote: 'No note',
-  favorite: '♡ Favorite',
-  favorited: '♥ Favorited',
-  delete: 'Delete',
-  confirm: 'Tap to confirm',
-  close: 'Close',
-  saveFailed: 'Could not save. Storage may be full.',
-  badBackup: 'That file is not a Proof backup.',
-  noStorage: 'Storage is unavailable. Turn off private browsing and reload.',
-};
+    // text: change the words in quotes
+    const TEXT = {
+      shareBackup: 'Share backup',
+      takePhoto: 'Take photo',
+      flip: 'Flip',
+      gallery: 'Gallery',
+      noCamera: 'Could not open the camera. Allow camera access, or pick from the gallery.',
+      byCategory: 'By category',
+      byDay: 'By day',
+      theme: 'Theme',
+      dark: 'Dark',
+      light: 'Light',
+      version: 'Version',
+      newVersion: 'New version available! → ',
+      update: 'Update',
+      streaks: 'Streaks',
+      memories: 'Memories',
+      stats: 'Stats',
+      settings: 'Settings',
+      addProof: 'Add memory',
+      noCategories: 'Add a category in Settings.',
+      today: '× today',
+      dayStreak: 'day streak',
+      safe: 'Safe for today',
+      keepIt: 'Add a memory to keep it going',
+      startIt: 'Add a memory to start a streak',
+      weekdays: ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'],
+      notToday: 'Nothing today yet...',
+      noFavorites: 'No favorites yet.',
+      noProof: 'Tap the big button to add your first memory.',
+      all: 'All',
+      favorites: '♥ Favorites',
+      total: 'Total memories',
+      proofDays: 'Active days',
+      lastDays: 'Last 35 days',
+      categories: 'Categories',
+      remove: 'Remove',
+      newCategory: 'New category',
+      addCategory: 'Add category',
+      backup: 'Backup',
+      saveBackup: 'Save backup',
+      restoreBackup: 'Restore backup',
+      question: 'Add note (Optional)',
+      discard: 'Discard',
+      saveProof: 'Save memory',
+      noNote: 'No note',
+      favorite: '♡ Favorite',
+      favorited: '♥ Favorited',
+      delete: 'Delete',
+      confirm: 'Tap to confirm',
+      close: 'Close',
+      saveFailed: 'Could not save. Storage may be full.',
+      badBackup: 'That file is not a Proof backup.',
+      noStorage: 'Storage is unavailable. Turn off private browsing and reload.',
+    };
 
-// state
-let data = { categories: ['example'], logs: [] };
-let database;
-let currentTab = 'home';
-let onlyFavorites = false;
-let groupByDay = false;
-let newPhoto;
-let justSaved;
+    // state
+    let data = {categories: ['example'], logs: []};
+    let database;
+    let currentTab = 'home';
+    let onlyFavorites = false;
+    let groupByDay = false;
+    let newPhoto;
+    let justSaved;
 
-// helpers
-const $ = selector => document.querySelector(selector);
-const escapeHtml = text => String(text).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const dayKey = time => new Date(time).toLocaleDateString('sv');
-const clock = time => new Date(time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-const longDate = time => new Date(time).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    // helpers
+    const $ = selector => document.querySelector(selector);
+    const escapeHtml = text => String(text).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+    const dayKey = time => new Date(time).toLocaleDateString('sv');
+    const clock = time => new Date(time).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+    const longDate = time => new Date(time).toLocaleDateString([], {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'});
 
-function daysAgo(count) {
-  const date = new Date();
-  date.setDate(date.getDate() - count);
-  return date;
-}
+    function daysAgo(count) {
+      const date = new Date();
+      date.setDate(date.getDate() - count);
+      return date;
+    }
 
-function countStreak(logs) {
-  const days = new Set(logs.map(log => dayKey(log.time)));
-  let back = days.has(dayKey(daysAgo(0))) ? 0 : 1;
-  let streak = 0;
-  while (days.has(dayKey(daysAgo(back)))) {
-    streak++;
-    back++;
-  }
-  return streak;
-}
+    function countStreak(logs) {
+      const days = new Set(logs.map(log => dayKey(log.time)));
+      let back = days.has(dayKey(daysAgo(0))) ? 0 : 1;
+      let streak = 0;
+      while (days.has(dayKey(daysAgo(back)))) {
+        streak++;
+        back++;
+      }
+      return streak;
+    }
 
-// storage
-function openDatabase() {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open('proof', 1);
-    request.onupgradeneeded = () => request.result.createObjectStore('s');
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
+    // storage
+    function openDatabase() {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open('proof', 1);
+        request.onupgradeneeded = () => request.result.createObjectStore('s');
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    }
 
-function loadData() {
-  return new Promise((resolve, reject) => {
-    const request = database.transaction('s').objectStore('s').get('data');
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
+    function loadData() {
+      return new Promise((resolve, reject) => {
+        const request = database.transaction('s').objectStore('s').get('data');
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    }
 
-function saveData() {
-  const transaction = database.transaction('s', 'readwrite');
-  transaction.objectStore('s').put(data, 'data');
-  transaction.onabort = () => showMessage(TEXT.saveFailed);
-}
+    function saveData() {
+      const transaction = database.transaction('s', 'readwrite');
+      transaction.objectStore('s').put(data, 'data');
+      transaction.onabort = () => showMessage(TEXT.saveFailed);
+    }
 
-function showMessage(text) {
-  $('#view').insertAdjacentHTML('afterbegin', `<p>${text}</p>`);
-}
+    function showMessage(text) {
+      $('#view').insertAdjacentHTML('afterbegin', `<p>${text}</p>`);
+    }
 
-// updates
-let latestVersion;
+    // updates
+    let latestVersion;
 
-async function checkForUpdate() {
-  try {
-    const response = await fetch('index.html', { cache: 'no-store' });
-    if (!response.ok) return;
-    const found = (await response.text()).match(/^const VERSION = '([\d.]+)';/m)?.[1];
-    if (!found || found === latestVersion) return;
-    if (found.localeCompare(VERSION, undefined, { numeric: true }) <= 0) return;
-    latestVersion = found;
-    if (!document.activeElement?.matches('input')) render();
-  } catch {}
-}
+    async function checkForUpdate() {
+      try {
+        const response = await fetch('index.html', {cache: 'no-store'});
+        if (!response.ok) return;
+        const found = (await response.text()).match(/^const VERSION = '([\d.]+)';/m)?.[1];
+        if (!found || found === latestVersion) return;
+        if (found.localeCompare(VERSION, undefined, {numeric: true}) <= 0) return;
+        latestVersion = found;
+        if (!document.activeElement?.matches('input')) render();
+      } catch { }
+    }
 
-function updateNotice() {
-  if (!latestVersion) return '';
-  return `
+    function updateNotice() {
+      if (!latestVersion) return '';
+      return `
     <div class="row">
       <div>${TEXT.newVersion} ${latestVersion}</div>
       <button class="hot" data-action="update">${TEXT.update}</button>
     </div>`;
-}
-
-document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && database) checkForUpdate();
-});
-
-// converts data saved by older versions
-function upgradeData(saved) {
-  if (saved.habits) {
-    saved.categories = saved.habits;
-    delete saved.habits;
-  }
-  for (const log of saved.logs || []) {
-    if (log.habit !== undefined) {
-      log.category = log.habit;
-      delete log.habit;
     }
-  }
-  return saved;
-}
 
-// screens
-function weekDots(logs) {
-  const days = new Set(logs.map(log => dayKey(log.time)));
-  const today = (new Date().getDay() + 6) % 7;
-  const dots = TEXT.weekdays.map((name, index) => {
-    const state = days.has(dayKey(daysAgo(today - index))) ? 'on' : index === today ? 'now' : index > today ? 'later' : '';
-    return `<div>${name}<i class="${state}"></i></div>`;
-  });
-  return `<div class="week">${dots.join('')}</div>`;
-}
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && database) checkForUpdate();
+    });
 
-function homeScreen() {
-  const cards = data.categories.map(category => {
-    const logs = data.logs.filter(log => log.category === category);
-    const today = logs.filter(log => dayKey(log.time) === dayKey(Date.now())).length;
-    return `
+    // converts data saved by older versions
+    function upgradeData(saved) {
+      if (saved.habits) {
+        saved.categories = saved.habits;
+        delete saved.habits;
+      }
+      for (const log of saved.logs || []) {
+        if (log.habit !== undefined) {
+          log.category = log.habit;
+          delete log.habit;
+        }
+      }
+      return saved;
+    }
+
+    // screens
+    function weekDots(logs) {
+      const days = new Set(logs.map(log => dayKey(log.time)));
+      const today = (new Date().getDay() + 6) % 7;
+      const dots = TEXT.weekdays.map((name, index) => {
+        const state = days.has(dayKey(daysAgo(today - index))) ? 'on' : index === today ? 'now' : index > today ? 'later' : '';
+        return `<div>${name}<i class="${state}"></i></div>`;
+      });
+      return `<div class="week">${dots.join('')}</div>`;
+    }
+
+    function homeScreen() {
+      const cards = data.categories.map(category => {
+        const logs = data.logs.filter(log => log.category === category);
+        const today = logs.filter(log => dayKey(log.time) === dayKey(Date.now())).length;
+        return `
       <div class="streak">
         <header>
           <div><b>${escapeHtml(category)}</b><p>${today ? today + TEXT.today : TEXT.notToday}</p></div>
@@ -379,12 +820,12 @@ function homeScreen() {
         </header>
         ${weekDots(logs)}
       </div>`;
-  });
+      });
 
-  const streak = countStreak(data.logs);
-  const safe = data.logs.some(log => dayKey(log.time) === dayKey(Date.now()));
-  const status = safe ? TEXT.safe : streak ? TEXT.keepIt : TEXT.startIt;
-  const hero = `
+      const streak = countStreak(data.logs);
+      const safe = data.logs.some(log => dayKey(log.time) === dayKey(Date.now()));
+      const status = safe ? TEXT.safe : streak ? TEXT.keepIt : TEXT.startIt;
+      const hero = `
     <div class="hero">
       <span class="flame">🔥</span>
       <b>${streak}</b>
@@ -392,69 +833,69 @@ function homeScreen() {
       <span class="status ${safe ? 'safe' : ''}">${status}</span>
     </div>`;
 
-  return `<h1>${TEXT.streaks}</h1>` + updateNotice() + hero + (cards.join('') || `<p>${TEXT.noCategories}</p>`);
-}
+      return `<h1>${TEXT.streaks}</h1>` + updateNotice() + hero + (cards.join('') || `<p>${TEXT.noCategories}</p>`);
+    }
 
-function photoTile(log) {
-  return `
+    function photoTile(log) {
+      return `
     <figure data-open="${data.logs.indexOf(log)}">
       <img src="${escapeHtml(log.photo)}" alt="${escapeHtml(log.category)}">
-      <figcaption>${log.fav ? '♥ ' : ''}${groupByDay ? clock(log.time) : new Date(log.time).toLocaleDateString([], { day: 'numeric', month: 'short' }) + ' ' + clock(log.time)}</figcaption>
+      <figcaption>${log.fav ? '♥ ' : ''}${groupByDay ? clock(log.time) : new Date(log.time).toLocaleDateString([], {day: 'numeric', month: 'short'}) + ' ' + clock(log.time)}</figcaption>
     </figure>`;
-}
+    }
 
-function segment(second, left, right) {
-  const button = ([action, text], on) => `<button data-action="${action}" class="${on ? 'on' : ''}">${TEXT[text]}</button>`;
-  return `<div class="seg ${second ? 'second' : ''}">${button(left, !second)}${button(right, second)}</div>`;
-}
+    function segment(second, left, right) {
+      const button = ([action, text], on) => `<button data-action="${action}" class="${on ? 'on' : ''}">${TEXT[text]}</button>`;
+      return `<div class="seg ${second ? 'second' : ''}">${button(left, !second)}${button(right, second)}</div>`;
+    }
 
-function memoriesScreen() {
-  const logs = data.logs
-    .filter(log => !onlyFavorites || log.fav)
-    .sort((a, b) => b.time - a.time);
+    function memoriesScreen() {
+      const logs = data.logs
+        .filter(log => !onlyFavorites || log.fav)
+        .sort((a, b) => b.time - a.time);
 
-  const groups = new Map();
-  for (const log of logs) {
-    const name = groupByDay ? longDate(log.time) : log.category;
-    if (!groups.has(name)) groups.set(name, []);
-    groups.get(name).push(log);
-  }
+      const groups = new Map();
+      for (const log of logs) {
+        const name = groupByDay ? longDate(log.time) : log.category;
+        if (!groups.has(name)) groups.set(name, []);
+        groups.get(name).push(log);
+      }
 
-  const sections = [...groups].map(([name, groupLogs]) => `
+      const sections = [...groups].map(([name, groupLogs]) => `
     <h2>${escapeHtml(name)}</h2>
     <div class="grid">${groupLogs.map(photoTile).join('')}</div>`);
 
-  const empty = onlyFavorites ? TEXT.noFavorites : TEXT.noProof;
+      const empty = onlyFavorites ? TEXT.noFavorites : TEXT.noProof;
 
-  return `
+      return `
     <h1>${TEXT.memories}</h1>
     ${segment(onlyFavorites, ['showAll', 'all'], ['showFavorites', 'favorites'])}
     ${segment(groupByDay, ['groupCategory', 'byCategory'], ['groupDay', 'byDay'])}
     <div id="results">${sections.join('') || `<p class="empty">${empty}</p>`}</div>`;
-}
+    }
 
-function statsScreen() {
-  const days = new Set(data.logs.map(log => dayKey(log.time)));
-  let calendar = '';
-  for (let back = 34; back >= 0; back--) {
-    const date = daysAgo(back);
-    calendar += `<i class="${days.has(dayKey(date)) ? 'on' : ''}">${date.getDate()}</i>`;
-  }
-  return `
+    function statsScreen() {
+      const days = new Set(data.logs.map(log => dayKey(log.time)));
+      let calendar = '';
+      for (let back = 34; back >= 0; back--) {
+        const date = daysAgo(back);
+        calendar += `<i class="${days.has(dayKey(date)) ? 'on' : ''}">${date.getDate()}</i>`;
+      }
+      return `
     <h1>${TEXT.stats}</h1>
     <div class="row"><div><p>${TEXT.total}</p></div><span class="big">${data.logs.length}</span></div>
     <div class="row"><div><p>${TEXT.proofDays}</p></div><span class="big">${days.size}</span></div>
     <h2>${TEXT.lastDays}</h2>
     <div class="calendar">${calendar}</div>`;
-}
+    }
 
-function settingsScreen() {
-  const categories = data.categories.map((category, index) => `
+    function settingsScreen() {
+      const categories = data.categories.map((category, index) => `
     <div class="row">
       <div>${escapeHtml(category)}</div>
       <button data-action="removeCategory" data-index="${index}">${TEXT.remove}</button>
     </div>`);
-  return `
+      return `
     <h1>${TEXT.settings}</h1>
     ${updateNotice()}
     <h2>${TEXT.categories}</h2>
@@ -474,64 +915,64 @@ function settingsScreen() {
     </div>
     <h2>${TEXT.version}</h2>
     <p>${VERSION} · <a href="https://github.com/shrazyk/counting-app/blob/main/LICENSE" target="_blank" rel="noopener" style="color:inherit">AGPL-3.0</a></p>`;
-}
+    }
 
-const screens = { home: homeScreen, memories: memoriesScreen, stats: statsScreen, settings: settingsScreen };
+    const screens = {home: homeScreen, memories: memoriesScreen, stats: statsScreen, settings: settingsScreen};
 
-const columns = { home: 0, memories: 1, stats: 3, settings: 4 };
+    const columns = {home: 0, memories: 1, stats: 3, settings: 4};
 
-function setPill(column) {
-  $('#pill').style.transform = `translateX(calc(${column * 100}% + ${column * 10}px))`;
-}
+    function setPill(column) {
+      $('#pill').style.transform = `translateX(calc(${column * 100}% + ${column * 6}px))`;
+    }
 
-function movePill(tab) {
-  setPill(columns[tab]);
-  document.querySelectorAll('[data-tab]').forEach(button => {
-    button.classList.toggle('active', button.dataset.tab === tab);
-  });
-}
+    function movePill(tab) {
+      setPill(columns[tab]);
+      document.querySelectorAll('[data-tab]').forEach(button => {
+        button.classList.toggle('active', button.dataset.tab === tab);
+      });
+    }
 
-function render(animation = '') {
-  applyTheme();
-  const view = $('#view');
-  view.className = '';
-  view.innerHTML = screens[currentTab]();
-  void view.offsetWidth;
-  view.className = animation;
-  movePill(currentTab);
-}
+    function render(animation = '') {
+      applyTheme();
+      const view = $('#view');
+      view.className = '';
+      view.innerHTML = screens[currentTab]();
+      void view.offsetWidth;
+      view.className = animation;
+      movePill(currentTab);
+    }
 
-function goTo(tab) {
-  const order = Object.keys(screens);
-  const move = order.indexOf(tab) - order.indexOf(currentTab);
-  currentTab = tab;
-  render(move > 0 ? 'from-right' : move < 0 ? 'from-left' : '');
-}
+    function goTo(tab) {
+      const order = Object.keys(screens);
+      const move = order.indexOf(tab) - order.indexOf(currentTab);
+      currentTab = tab;
+      render(move > 0 ? 'from-right' : move < 0 ? 'from-left' : '');
+    }
 
-// popups
-let closeTimer;
+    // popups
+    let closeTimer;
 
-function closeSheet() {
-  stopCamera();
-  $('#sheet').classList.add('closing');
-  closeTimer = setTimeout(() => {
-    $('#sheet').close();
-    $('#sheet').classList.remove('closing');
-  }, 300);
-}
+    function closeSheet() {
+      stopCamera();
+      $('#sheet').classList.add('closing');
+      closeTimer = setTimeout(() => {
+        $('#sheet').close();
+        $('#sheet').classList.remove('closing');
+      }, 300);
+    }
 
-function openSheet(html) {
-  stopCamera();
-  clearTimeout(closeTimer);
-  $('#sheet').classList.remove('closing');
-  $('#sheet').style.cssText = '';
-  $('#sheet').innerHTML = html;
-  if (!$('#sheet').open) $('#sheet').showModal();
-}
+    function openSheet(html) {
+      stopCamera();
+      clearTimeout(closeTimer);
+      $('#sheet').classList.remove('closing');
+      $('#sheet').style.cssText = '';
+      $('#sheet').innerHTML = html;
+      if (!$('#sheet').open) $('#sheet').showModal();
+    }
 
-function newProofSheet() {
-  const options = data.categories.map(category => `<option>${escapeHtml(category)}</option>`);
-  openSheet(`
+    function newProofSheet() {
+      const options = data.categories.map(category => `<option>${escapeHtml(category)}</option>`);
+      openSheet(`
     <img src="${newPhoto}" alt="Your proof">
     <select id="category">${options.join('')}</select>
     <input id="note" placeholder="${TEXT.question}">
@@ -539,11 +980,11 @@ function newProofSheet() {
       <button data-action="close">${TEXT.discard}</button>
       <button class="hot" data-action="saveProof">${TEXT.saveProof}</button>
     </div>`);
-}
+    }
 
-function photoSheet(index) {
-  const log = data.logs[index];
-  openSheet(`
+    function photoSheet(index) {
+      const log = data.logs[index];
+      openSheet(`
     <img src="${escapeHtml(log.photo)}" alt="Proof">
     <h2>${escapeHtml(log.category)}</h2>
     <p>${longDate(log.time)}, ${clock(log.time)}</p>
@@ -553,61 +994,61 @@ function photoSheet(index) {
       <button data-action="deleteProof" data-index="${index}">${TEXT.delete}</button>
       <button class="hot" data-action="close">${TEXT.close}</button>
     </div>`);
-}
+    }
 
-// button actions
-function applyTheme() {
-  const theme = data.theme === 'light' ? 'light' : 'dark';
-  document.documentElement.dataset.theme = theme;
-  $('meta[name="theme-color"]').content = theme === 'light' ? '#ffffff' : '#0e0e10';
-}
+    // button actions
+    function applyTheme() {
+      const theme = data.theme === 'light' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = theme;
+      $('meta[name="theme-color"]').content = theme === 'light' ? '#ffffff' : '#0e0e10';
+    }
 
-function setTheme(theme) {
-  const change = () => {
-    data.theme = theme;
-    saveData();
-    render();
-  };
-  if (document.startViewTransition) document.startViewTransition(change);
-  else change();
-}
+    function setTheme(theme) {
+      const change = () => {
+        data.theme = theme;
+        saveData();
+        render();
+      };
+      if (document.startViewTransition) document.startViewTransition(change);
+      else change();
+    }
 
-let switchCount = 0;
+    let switchCount = 0;
 
-async function switchMemories(button, change, direction) {
-  if (button.classList.contains('on')) return;
-  const segmentBox = button.parentElement;
-  segmentBox.classList.toggle('second', direction === 1);
-  segmentBox.querySelectorAll('button').forEach(other => other.classList.toggle('on', other === button));
-  change();
+    async function switchMemories(button, change, direction) {
+      if (button.classList.contains('on')) return;
+      const segmentBox = button.parentElement;
+      segmentBox.classList.toggle('second', direction === 1);
+      segmentBox.querySelectorAll('button').forEach(other => other.classList.toggle('on', other === button));
+      change();
 
-  const results = button.closest('main').querySelector('#results');
-  const current = ++switchCount;
-  const away = { opacity: 0, transform: `translateX(${-direction * 40}px)` };
-  await results.animate?.([away], { duration: 140, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {});
-  if (current !== switchCount) return;
+      const results = button.closest('main').querySelector('#results');
+      const current = ++switchCount;
+      const away = {opacity: 0, transform: `translateX(${-direction * 40}px)`};
+      await results.animate?.([away], {duration: 140, easing: 'ease-in', fill: 'forwards'}).finished.catch(() => { });
+      if (current !== switchCount) return;
 
-  const next = document.createElement('div');
-  next.innerHTML = memoriesScreen();
-  results.innerHTML = next.querySelector('#results').innerHTML;
-  results.getAnimations?.().forEach(animation => animation.cancel());
-  results.animate?.([{ opacity: 0, transform: `translateX(${direction * 40}px)` }, { opacity: 1, transform: 'none' }], { duration: 450, easing: 'cubic-bezier(.3, 1.1, .4, 1)' });
-}
+      const next = document.createElement('div');
+      next.innerHTML = memoriesScreen();
+      results.innerHTML = next.querySelector('#results').innerHTML;
+      results.getAnimations?.().forEach(animation => animation.cancel());
+      results.animate?.([{opacity: 0, transform: `translateX(${direction * 40}px)`}, {opacity: 1, transform: 'none'}], {duration: 450, easing: 'cubic-bezier(.3, 1.1, .4, 1)'});
+    }
 
-// camera (Android)
-const isAndroid = /Android/.test(navigator.userAgent);
-let stream;
-let facing = 'environment';
-let cameraRequest = 0;
+    // camera (Android)
+    const isAndroid = /Android/.test(navigator.userAgent);
+    let stream;
+    let facing = 'environment';
+    let cameraRequest = 0;
 
-function stopCamera() {
-  cameraRequest++;
-  stream?.getTracks().forEach(track => track.stop());
-  stream = null;
-}
+    function stopCamera() {
+      cameraRequest++;
+      stream?.getTracks().forEach(track => track.stop());
+      stream = null;
+    }
 
-async function openCamera() {
-  openSheet(`
+    async function openCamera() {
+      openSheet(`
     <video id="video" autoplay playsinline muted></video>
     <p id="cameraError"></p>
     <div class="two">
@@ -616,362 +1057,363 @@ async function openCamera() {
       <button data-action="pickPhoto">${TEXT.gallery}</button>
     </div>
     <div class="two"><button class="hot" data-action="takePhoto">${TEXT.takePhoto}</button></div>`);
-  const request = cameraRequest;
-  try {
-    const opened = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing }, audio: false });
-    if (request !== cameraRequest || !$('#sheet').open) {
-      opened.getTracks().forEach(track => track.stop());
-      return;
-    }
-    stream = opened;
-    $('#video').srcObject = stream;
-  } catch {
-    if (request === cameraRequest) $('#cameraError').textContent = TEXT.noCamera;
-  }
-}
-
-function takePhoto() {
-  const video = $('#video');
-  if (!video.videoWidth) return;
-  const scale = Math.min(1, 1280 / Math.max(video.videoWidth, video.videoHeight));
-  const canvas = document.createElement('canvas');
-  canvas.width = video.videoWidth * scale;
-  canvas.height = video.videoHeight * scale;
-  canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
-  newPhoto = canvas.toDataURL('image/jpeg', 0.8);
-  newProofSheet();
-}
-
-$('#sheet').addEventListener('close', () => {
-  if (!$('#sheet').open) stopCamera();
-});
-
-const actions = {
-  takePhoto,
-  pickPhoto: () => $('#camera').click(),
-  flipCamera() {
-    facing = facing === 'environment' ? 'user' : 'environment';
-    openCamera();
-  },
-  groupCategory() {
-    groupByDay = false;
-    render('enter');
-  },
-  groupDay() {
-    groupByDay = true;
-    render('enter');
-  },
-  darkTheme: () => setTheme('dark'),
-  lightTheme: () => setTheme('light'),
-  update: () => location.reload(),
-
-  close: () => closeSheet(),
-
-  saveProof() {
-    justSaved = $('#category').value;
-    data.logs.push({ category: justSaved, note: $('#note').value.trim(), time: Date.now(), photo: newPhoto });
-    saveData();
-    closeSheet();
-    goTo('home');
-    justSaved = null;
-  },
-
-  showAll: button => switchMemories(button, () => onlyFavorites = false, -1),
-  showFavorites: button => switchMemories(button, () => onlyFavorites = true, 1),
-  groupCategory: button => switchMemories(button, () => groupByDay = false, -1),
-  groupDay: button => switchMemories(button, () => groupByDay = true, 1),
-
-  favorite(button) {
-    const log = data.logs[button.dataset.index];
-    log.fav = !log.fav;
-    saveData();
-    render();
-    button.textContent = log.fav ? TEXT.favorited : TEXT.favorite;
-  },
-
-  deleteProof(button) {
-    if (button.textContent === TEXT.delete) {
-      button.textContent = TEXT.confirm;
-      return;
-    }
-    data.logs.splice(button.dataset.index, 1);
-    saveData();
-    closeSheet();
-    render();
-  },
-
-  addCategory() {
-    const name = $('#name').value.trim();
-    if (!name || data.categories.includes(name)) return;
-    data.categories.push(name);
-    saveData();
-    render();
-  },
-
-  removeCategory(button) {
-    data.categories.splice(button.dataset.index, 1);
-    saveData();
-    render();
-  },
-
-  async backup() {
-    const name = `counter-${dayKey(Date.now())}.json`;
-    const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
-
-    // real "Save as" window where the browser has one
-    if (window.showSaveFilePicker) {
+      const request = cameraRequest;
       try {
-        const handle = await showSaveFilePicker({ suggestedName: name, types: [{ accept: { 'application/json': ['.json'] } }] });
-        const writer = await handle.createWritable();
-        await writer.write(blob);
-        await writer.close();
-        return;
-      } catch (error) {
-        if (error.name === 'AbortError') return;
+        const opened = await navigator.mediaDevices.getUserMedia({video: {facingMode: facing}, audio: false});
+        if (request !== cameraRequest || !$('#sheet').open) {
+          opened.getTracks().forEach(track => track.stop());
+          return;
+        }
+        stream = opened;
+        $('#video').srcObject = stream;
+      } catch {
+        if (request === cameraRequest) $('#cameraError').textContent = TEXT.noCamera;
       }
     }
 
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = name;
-    document.body.append(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
-  },
-
-  // share sheets refuse .json, so this one is .txt
-  async shareBackup() {
-    const file = new File([JSON.stringify(data)], `counter-${dayKey(Date.now())}.txt`, { type: 'text/plain' });
-    try {
-      await navigator.share({ files: [file] });
-    } catch {}
-  },
-
-  restore: () => $('#restore').click()
-};
-
-document.onclick = event => {
-  const target = event.target.closest('button, [data-open]');
-  if (!target || !database) return;
-  const { tab, action, open } = target.dataset;
-
-  if (tab) slideTo(tab);
-  if (action) actions[action](target);
-  if (open !== undefined) photoSheet(open);
-  if (target.id === 'shutter') {
-    if (!data.categories.length) goTo('settings');
-    else if (isAndroid && navigator.mediaDevices?.getUserMedia) openCamera();
-    else $('#camera').click();
-  }
-};
-
-// swiping
-const SLIDE = 350;
-const TAP_SLIDE = 450;
-let settle;
-let settleTimer;
-let swipe;
-let sliding = false;
-
-document.addEventListener('touchstart', event => {
-  const blocked = sliding || !database || $('#sheet').open || event.touches.length > 1 || event.target.closest('nav, input, select');
-  if (swipe?.page) finishSwipe(false);
-  const touch = event.touches[0];
-  swipe = blocked ? null : { x: touch.clientX, y: touch.clientY };
-}, { passive: true });
-
-document.addEventListener('touchmove', event => {
-  if (!swipe) return;
-  const x = event.touches[0].clientX - swipe.x;
-  const y = event.touches[0].clientY - swipe.y;
-
-  if (!swipe.direction) {
-    if (Math.abs(x) < 10 && Math.abs(y) < 10) return;
-    if (Math.abs(y) > Math.abs(x)) { swipe = null; return; }
-    swipe.direction = x < 0 ? 1 : -1;
-    preparePage();
-    $('#pill').style.transition = 'none';
-  }
-
-  event.preventDefault();
-  let move = swipe.direction === 1 ? Math.min(x, 0) : Math.max(x, 0);
-  if (!swipe.page) move = x / 4;
-  swipe.speed = (move - (swipe.move || 0)) / Math.max(event.timeStamp - (swipe.time || 0), 1);
-  swipe.move = move;
-  swipe.time = event.timeStamp;
-  place(move);
-}, { passive: false });
-
-function endSwipe(event) {
-  if (!swipe?.direction) { swipe = null; return; }
-  const move = swipe.move || 0;
-  const flick = swipe.speed * -swipe.direction > 0.4 && event.timeStamp - swipe.time < 100;
-  finishSwipe(event.type === 'touchend' && !!swipe.page && (Math.abs(move) > innerWidth / 3 || flick));
-}
-document.addEventListener('touchend', endSwipe);
-document.addEventListener('touchcancel', endSwipe);
-
-function preparePage() {
-  const view = $('#view');
-  view.className = '';
-  const order = Object.keys(screens);
-  swipe.tab ||= order[order.indexOf(currentTab) + swipe.direction];
-  if (!swipe.tab) return;
-  swipe.page = document.createElement('div');
-  swipe.page.inert = true;
-  swipe.page.innerHTML = screens[swipe.tab]();
-  swipe.page.style.cssText = `will-change:transform; position:absolute; top:${view.offsetTop}px; left:${view.offsetLeft}px; width:${view.offsetWidth}px`;
-  // clips the incoming page so it can't widen the screen
-  const clip = document.createElement('div');
-  clip.style.cssText = 'position:fixed; inset:0; overflow:hidden; pointer-events:none';
-  clip.append(swipe.page);
-  document.body.append(clip);
-}
-
-function place(move) {
-  $('#view').style.transform = `translateX(${move}px)`;
-  if (!swipe.page) return;
-  swipe.page.style.transform = `translateX(${move + swipe.direction * innerWidth}px)`;
-  const from = columns[currentTab];
-  setPill(from + (columns[swipe.tab] - from) * Math.min(Math.abs(move) / innerWidth, 1));
-}
-
-function finishSwipe(change, duration = SLIDE) {
-  const { page, tab, direction } = swipe;
-  const view = $('#view');
-  const transition = `transform ${duration}ms cubic-bezier(.3, 1.1, .4, 1)`;
-  view.style.transition = transition;
-  $('#pill').style.transition = transition;
-  if (page) page.style.transition = transition;
-  place(change ? -direction * innerWidth : 0);
-  if (change) movePill(tab);
-  swipe = null;
-  sliding = true;
-
-  settle = () => {
-    view.style.transition = view.style.transform = '';
-    $('#pill').style.transition = '';
-    page?.parentElement.remove();
-    sliding = false;
-    if (change) {
-      currentTab = tab;
-      scrollTo(0, 0);
-      view.replaceChildren(...page.childNodes);
-      movePill(tab);
-    }
-  };
-  settleTimer = setTimeout(settle, duration);
-}
-
-function slideTo(tab) {
-  if (sliding) {
-    clearTimeout(settleTimer);
-    settle();
-  }
-  if (tab === currentTab) return;
-  const order = Object.keys(screens);
-  swipe = { tab, direction: order.indexOf(tab) > order.indexOf(currentTab) ? 1 : -1 };
-  preparePage();
-  place(0);
-  void $('#view').offsetWidth;
-  finishSwipe(true, TAP_SLIDE);
-}
-
-// swipe down to close a popup
-let drag;
-
-$('#sheet').addEventListener('touchstart', event => {
-  const blocked = $('#sheet').scrollTop > 0 || event.touches.length > 1 || event.target.closest('input, select, button');
-  drag = blocked ? null : { y: event.touches[0].clientY, move: 0, speed: 0, time: event.timeStamp };
-}, { passive: true });
-
-$('#sheet').addEventListener('touchmove', event => {
-  if (!drag) return;
-  const move = event.touches[0].clientY - drag.y;
-  if (move <= 0 && !drag.move) return;
-  event.preventDefault();
-  drag.speed = (move - drag.move) / Math.max(event.timeStamp - drag.time, 1);
-  drag.move = Math.max(move, 0);
-  drag.time = event.timeStamp;
-  Object.assign($('#sheet').style, { animation: 'none', transition: 'none', transform: `translateY(${drag.move}px)` });
-}, { passive: false });
-
-function endDrag(event) {
-  if (!drag?.move) { drag = null; return; }
-  const sheet = $('#sheet');
-  const flick = drag.speed > 0.5 && event.timeStamp - drag.time < 100;
-  const dismiss = event.type === 'touchend' && (drag.move > 120 || flick);
-  drag = null;
-  sheet.style.transition = 'transform .35s cubic-bezier(.3, 1.1, .4, 1)';
-  sheet.style.transform = dismiss ? 'translateY(110%)' : 'translateY(0)';
-  if (!dismiss) return;
-  stopCamera();
-  closeTimer = setTimeout(() => sheet.close(), 300);
-}
-$('#sheet').addEventListener('touchend', endDrag);
-$('#sheet').addEventListener('touchcancel', endDrag);
-
-// offline
-navigator.serviceWorker?.register('sw.js');
-
-// files
-function shrinkPhoto(file) {
-  return new Promise((resolve, reject) => {
-    const image = new Image();
-    image.onload = () => {
-      const scale = Math.min(1, 1280 / Math.max(image.width, image.height));
+    function takePhoto() {
+      const video = $('#video');
+      if (!video.videoWidth) return;
+      const scale = Math.min(1, 1280 / Math.max(video.videoWidth, video.videoHeight));
       const canvas = document.createElement('canvas');
-      canvas.width = image.width * scale;
-      canvas.height = image.height * scale;
-      canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
-      URL.revokeObjectURL(image.src);
-      resolve(canvas.toDataURL('image/jpeg', 0.8));
+      canvas.width = video.videoWidth * scale;
+      canvas.height = video.videoHeight * scale;
+      canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+      newPhoto = canvas.toDataURL('image/jpeg', 0.8);
+      newProofSheet();
+    }
+
+    $('#sheet').addEventListener('close', () => {
+      if (!$('#sheet').open) stopCamera();
+    });
+
+    const actions = {
+      takePhoto,
+      pickPhoto: () => $('#camera').click(),
+      flipCamera() {
+        facing = facing === 'environment' ? 'user' : 'environment';
+        openCamera();
+      },
+      groupCategory() {
+        groupByDay = false;
+        render('enter');
+      },
+      groupDay() {
+        groupByDay = true;
+        render('enter');
+      },
+      darkTheme: () => setTheme('dark'),
+      lightTheme: () => setTheme('light'),
+      update: () => location.reload(),
+
+      close: () => closeSheet(),
+
+      saveProof() {
+        justSaved = $('#category').value;
+        data.logs.push({category: justSaved, note: $('#note').value.trim(), time: Date.now(), photo: newPhoto});
+        saveData();
+        closeSheet();
+        goTo('home');
+        justSaved = null;
+      },
+
+      showAll: button => switchMemories(button, () => onlyFavorites = false, -1),
+      showFavorites: button => switchMemories(button, () => onlyFavorites = true, 1),
+      groupCategory: button => switchMemories(button, () => groupByDay = false, -1),
+      groupDay: button => switchMemories(button, () => groupByDay = true, 1),
+
+      favorite(button) {
+        const log = data.logs[button.dataset.index];
+        log.fav = !log.fav;
+        saveData();
+        render();
+        button.textContent = log.fav ? TEXT.favorited : TEXT.favorite;
+      },
+
+      deleteProof(button) {
+        if (button.textContent === TEXT.delete) {
+          button.textContent = TEXT.confirm;
+          return;
+        }
+        data.logs.splice(button.dataset.index, 1);
+        saveData();
+        closeSheet();
+        render();
+      },
+
+      addCategory() {
+        const name = $('#name').value.trim();
+        if (!name || data.categories.includes(name)) return;
+        data.categories.push(name);
+        saveData();
+        render();
+      },
+
+      removeCategory(button) {
+        data.categories.splice(button.dataset.index, 1);
+        saveData();
+        render();
+      },
+
+      async backup() {
+        const name = `counter-${dayKey(Date.now())}.json`;
+        const blob = new Blob([JSON.stringify(data)], {type: 'application/json'});
+
+        // real "Save as" window where the browser has one
+        if (window.showSaveFilePicker) {
+          try {
+            const handle = await showSaveFilePicker({suggestedName: name, types: [{accept: {'application/json': ['.json']}}]});
+            const writer = await handle.createWritable();
+            await writer.write(blob);
+            await writer.close();
+            return;
+          } catch (error) {
+            if (error.name === 'AbortError') return;
+          }
+        }
+
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = name;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+      },
+
+      // share sheets refuse .json, so this one is .txt
+      async shareBackup() {
+        const file = new File([JSON.stringify(data)], `counter-${dayKey(Date.now())}.txt`, {type: 'text/plain'});
+        try {
+          await navigator.share({files: [file]});
+        } catch { }
+      },
+
+      restore: () => $('#restore').click()
     };
-    image.onerror = reject;
-    image.src = URL.createObjectURL(file);
-  });
-}
 
-$('#camera').onchange = async event => {
-  const file = event.target.files[0];
-  event.target.value = '';
-  if (!file) return;
-  newPhoto = await shrinkPhoto(file);
-  newProofSheet();
-};
+    document.onclick = event => {
+      const target = event.target.closest('button, [data-open]');
+      if (!target || !database) return;
+      const {tab, action, open} = target.dataset;
 
-$('#restore').onchange = async event => {
-  const file = event.target.files[0];
-  event.target.value = '';
-  if (!file) return;
-  try {
-    const backup = upgradeData(JSON.parse(await file.text()));
-    if (!Array.isArray(backup.categories) || !Array.isArray(backup.logs)) throw new Error();
-    data = backup;
-    saveData();
-    render();
-  } catch {
-    showMessage(TEXT.badBackup);
-  }
-};
+      if (tab) slideTo(tab);
+      if (action) actions[action](target);
+      if (open !== undefined) photoSheet(open);
+      if (target.id === 'shutter') {
+        if (!data.categories.length) goTo('settings');
+        else if (isAndroid && navigator.mediaDevices?.getUserMedia) openCamera();
+        else $('#camera').click();
+      }
+    };
 
-// start
-async function start() {
-  try {
-    database = await openDatabase();
-    data = upgradeData((await loadData()) || data);
-    navigator.storage?.persist?.();
-    render('enter');
-    checkForUpdate();
-  } catch {
-    showMessage(TEXT.noStorage);
-  }
-}
+    // swiping
+    const SLIDE = 350;
+    const TAP_SLIDE = 450;
+    let settle;
+    let settleTimer;
+    let swipe;
+    let sliding = false;
 
-document.querySelectorAll('[data-text]').forEach(el => el.textContent = TEXT[el.dataset.text]);
-$('#shutter').ariaLabel = TEXT.addProof;
-start();
-</script>
+    document.addEventListener('touchstart', event => {
+      const blocked = sliding || !database || $('#sheet').open || event.touches.length > 1 || event.target.closest('nav, input, select');
+      if (swipe?.page) finishSwipe(false);
+      const touch = event.touches[0];
+      swipe = blocked ? null : {x: touch.clientX, y: touch.clientY};
+    }, {passive: true});
+
+    document.addEventListener('touchmove', event => {
+      if (!swipe) return;
+      const x = event.touches[0].clientX - swipe.x;
+      const y = event.touches[0].clientY - swipe.y;
+
+      if (!swipe.direction) {
+        if (Math.abs(x) < 10 && Math.abs(y) < 10) return;
+        if (Math.abs(y) > Math.abs(x)) {swipe = null; return;}
+        swipe.direction = x < 0 ? 1 : -1;
+        preparePage();
+        $('#pill').style.transition = 'none';
+      }
+
+      event.preventDefault();
+      let move = swipe.direction === 1 ? Math.min(x, 0) : Math.max(x, 0);
+      if (!swipe.page) move = x / 4;
+      swipe.speed = (move - (swipe.move || 0)) / Math.max(event.timeStamp - (swipe.time || 0), 1);
+      swipe.move = move;
+      swipe.time = event.timeStamp;
+      place(move);
+    }, {passive: false});
+
+    function endSwipe(event) {
+      if (!swipe?.direction) {swipe = null; return;}
+      const move = swipe.move || 0;
+      const flick = swipe.speed * -swipe.direction > 0.4 && event.timeStamp - swipe.time < 100;
+      finishSwipe(event.type === 'touchend' && !!swipe.page && (Math.abs(move) > innerWidth / 3 || flick));
+    }
+    document.addEventListener('touchend', endSwipe);
+    document.addEventListener('touchcancel', endSwipe);
+
+    function preparePage() {
+      const view = $('#view');
+      view.className = '';
+      const order = Object.keys(screens);
+      swipe.tab ||= order[order.indexOf(currentTab) + swipe.direction];
+      if (!swipe.tab) return;
+      swipe.page = document.createElement('div');
+      swipe.page.inert = true;
+      swipe.page.innerHTML = screens[swipe.tab]();
+      swipe.page.style.cssText = `will-change:transform; position:absolute; top:${view.offsetTop}px; left:${view.offsetLeft}px; width:${view.offsetWidth}px`;
+      // clips the incoming page so it can't widen the screen
+      const clip = document.createElement('div');
+      clip.style.cssText = 'position:fixed; inset:0; overflow:hidden; pointer-events:none';
+      clip.append(swipe.page);
+      document.body.append(clip);
+    }
+
+    function place(move) {
+      $('#view').style.transform = `translateX(${move}px)`;
+      if (!swipe.page) return;
+      swipe.page.style.transform = `translateX(${move + swipe.direction * innerWidth}px)`;
+      const from = columns[currentTab];
+      setPill(from + (columns[swipe.tab] - from) * Math.min(Math.abs(move) / innerWidth, 1));
+    }
+
+    function finishSwipe(change, duration = SLIDE) {
+      const {page, tab, direction} = swipe;
+      const view = $('#view');
+      const transition = `transform ${duration}ms cubic-bezier(.3, 1.1, .4, 1)`;
+      view.style.transition = transition;
+      $('#pill').style.transition = transition;
+      if (page) page.style.transition = transition;
+      place(change ? -direction * innerWidth : 0);
+      if (change) movePill(tab);
+      swipe = null;
+      sliding = true;
+
+      settle = () => {
+        view.style.transition = view.style.transform = '';
+        $('#pill').style.transition = '';
+        page?.parentElement.remove();
+        sliding = false;
+        if (change) {
+          currentTab = tab;
+          scrollTo(0, 0);
+          view.replaceChildren(...page.childNodes);
+          movePill(tab);
+        }
+      };
+      settleTimer = setTimeout(settle, duration);
+    }
+
+    function slideTo(tab) {
+      if (sliding) {
+        clearTimeout(settleTimer);
+        settle();
+      }
+      if (tab === currentTab) return;
+      const order = Object.keys(screens);
+      swipe = {tab, direction: order.indexOf(tab) > order.indexOf(currentTab) ? 1 : -1};
+      preparePage();
+      place(0);
+      void $('#view').offsetWidth;
+      finishSwipe(true, TAP_SLIDE);
+    }
+
+    // swipe down to close a popup
+    let drag;
+
+    $('#sheet').addEventListener('touchstart', event => {
+      const blocked = $('#sheet').scrollTop > 0 || event.touches.length > 1 || event.target.closest('input, select, button');
+      drag = blocked ? null : {y: event.touches[0].clientY, move: 0, speed: 0, time: event.timeStamp};
+    }, {passive: true});
+
+    $('#sheet').addEventListener('touchmove', event => {
+      if (!drag) return;
+      const move = event.touches[0].clientY - drag.y;
+      if (move <= 0 && !drag.move) return;
+      event.preventDefault();
+      drag.speed = (move - drag.move) / Math.max(event.timeStamp - drag.time, 1);
+      drag.move = Math.max(move, 0);
+      drag.time = event.timeStamp;
+      Object.assign($('#sheet').style, {animation: 'none', transition: 'none', transform: `translateY(${drag.move}px)`});
+    }, {passive: false});
+
+    function endDrag(event) {
+      if (!drag?.move) {drag = null; return;}
+      const sheet = $('#sheet');
+      const flick = drag.speed > 0.5 && event.timeStamp - drag.time < 100;
+      const dismiss = event.type === 'touchend' && (drag.move > 120 || flick);
+      drag = null;
+      sheet.style.transition = 'transform .35s cubic-bezier(.3, 1.1, .4, 1)';
+      sheet.style.transform = dismiss ? 'translateY(110%)' : 'translateY(0)';
+      if (!dismiss) return;
+      stopCamera();
+      closeTimer = setTimeout(() => sheet.close(), 300);
+    }
+    $('#sheet').addEventListener('touchend', endDrag);
+    $('#sheet').addEventListener('touchcancel', endDrag);
+
+    // offline
+    navigator.serviceWorker?.register('sw.js');
+
+    // files
+    function shrinkPhoto(file) {
+      return new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => {
+          const scale = Math.min(1, 1280 / Math.max(image.width, image.height));
+          const canvas = document.createElement('canvas');
+          canvas.width = image.width * scale;
+          canvas.height = image.height * scale;
+          canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+          URL.revokeObjectURL(image.src);
+          resolve(canvas.toDataURL('image/jpeg', 0.8));
+        };
+        image.onerror = reject;
+        image.src = URL.createObjectURL(file);
+      });
+    }
+
+    $('#camera').onchange = async event => {
+      const file = event.target.files[0];
+      event.target.value = '';
+      if (!file) return;
+      newPhoto = await shrinkPhoto(file);
+      newProofSheet();
+    };
+
+    $('#restore').onchange = async event => {
+      const file = event.target.files[0];
+      event.target.value = '';
+      if (!file) return;
+      try {
+        const backup = upgradeData(JSON.parse(await file.text()));
+        if (!Array.isArray(backup.categories) || !Array.isArray(backup.logs)) throw new Error();
+        data = backup;
+        saveData();
+        render();
+      } catch {
+        showMessage(TEXT.badBackup);
+      }
+    };
+
+    // start
+    async function start() {
+      try {
+        database = await openDatabase();
+        data = upgradeData((await loadData()) || data);
+        navigator.storage?.persist?.();
+        render('enter');
+        checkForUpdate();
+      } catch {
+        showMessage(TEXT.noStorage);
+      }
+    }
+
+    document.querySelectorAll('[data-text]').forEach(el => el.textContent = TEXT[el.dataset.text]);
+    $('#shutter').ariaLabel = TEXT.addProof;
+    start();
+  </script>
 </body>
+
 </html>
