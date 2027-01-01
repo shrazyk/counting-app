@@ -41,6 +41,7 @@ input:focus { box-shadow: 0 0 0 2px var(--muted); }
 button { transition: transform .15s; }
 button:active { transform: scale(.92); }
 input, select { width: 100%; margin-bottom: 10px; }
+.row + input { margin-top: 14px; }
 .hot { background: var(--text); color: var(--bg); font-weight: 600; }
 .two { display: flex; gap: 10px; margin-top: 10px; }
 .two > * { flex: 1; }
@@ -51,6 +52,8 @@ input, select { width: 100%; margin-bottom: 10px; }
 .row b { display: block; font-weight: 500; }
 .big { font-size: 20px; font-weight: 600; }
 .done { border-bottom-color: var(--mint); }
+.row:has(+ input) { border-bottom: 0; }
+#name { margin-top: 12px; }
 
 /* memories */
 .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
@@ -134,7 +137,7 @@ dialog[open] { animation: slide-up .3s ease-out; }
 
 <script>
 // bump this on every release
-const VERSION = '0.1.9';
+const VERSION = '0.1.10';
 
 // text: change the words in quotes
 const TEXT = {
