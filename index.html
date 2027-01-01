@@ -163,10 +163,11 @@ dialog[open] { animation: slide-up .3s ease-out; }
 
 <script>
 // bump this on every release
-const VERSION = '0.1.31';
+const VERSION = '0.2.0';
 
 // text: change the words in quotes
 const TEXT = {
+  shareBackup: 'Share backup',
   takePhoto: 'Take photo',
   flip: 'Flip',
   gallery: 'Gallery',
@@ -434,6 +435,7 @@ function settingsScreen() {
       <button data-action="backup">${TEXT.saveBackup}</button>
       <button data-action="restore">${TEXT.restoreBackup}</button>
     </div>
+    ${isAndroid && navigator.share ? `<div class="two"><button data-action="shareBackup">${TEXT.shareBackup}</button></div>` : ''}
     <h2>${TEXT.theme}</h2>
     <div class="two">
       <button data-action="darkTheme" class="${data.theme === 'light' ? '' : 'hot'}">${TEXT.dark}</button>
@@ -681,14 +683,16 @@ const actions = {
   },
 
   async backup() {
-    const name = `counter-${dayKey(Date.now())}`;
-    const json = JSON.stringify(data);
+    const name = `counter-${dayKey(Date.now())}.json`;
+    const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
 
-    // Android: share sheet (it refuses .json, so use .txt)
-    const file = new File([json], `${name}.txt`, { type: 'text/plain' });
-    if (isAndroid && navigator.canShare?.({ files: [file] })) {
+    // real "Save as" window where the browser has one
+    if (window.showSaveFilePicker) {
       try {
-        await navigator.share({ files: [file] });
+        const handle = await showSaveFilePicker({ suggestedName: name, types: [{ accept: { 'application/json': ['.json'] } }] });
+        const writer = await handle.createWritable();
+        await writer.write(blob);
+        await writer.close();
         return;
       } catch (error) {
         if (error.name === 'AbortError') return;
@@ -696,12 +700,20 @@ const actions = {
     }
 
     const link = document.createElement('a');
-    link.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
-    link.download = `${name}.json`;
+    link.href = URL.createObjectURL(blob);
+    link.download = name;
     document.body.append(link);
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+  },
+
+  // share sheets refuse .json, so this one is .txt
+  async shareBackup() {
+    const file = new File([JSON.stringify(data)], `counter-${dayKey(Date.now())}.txt`, { type: 'text/plain' });
+    try {
+      await navigator.share({ files: [file] });
+    } catch {}
   },
 
   restore: () => $('#restore').click()
