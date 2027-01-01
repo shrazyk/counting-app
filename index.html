@@ -84,6 +84,7 @@ figcaption { position: absolute; left: 4px; bottom: 4px; background: #000a; colo
 
 /* bottom bar */
 nav { 
+  z-index: 1;
   position: fixed; left: 0; right: 0; bottom: 0;
   display: grid; grid-template-columns: repeat(5, 1fr); justify-items: center; align-items: center;
   padding: 8px 4px calc(env(safe-area-inset-bottom) + 8px);
@@ -433,7 +434,7 @@ function settingsScreen() {
       <button data-action="lightTheme" class="${data.theme === 'light' ? 'hot' : ''}">${TEXT.light}</button>
     </div>
     <h2>${TEXT.version}</h2>
-    <p>${VERSION} · <a href="https://github.com/shrazyk/counting-app/blob/main/LICENSE" target="_blank" rel="noopener" style="color:inherit">AGPL-3.0</a></p>`;
+    <p>${VERSION} · <a href="https://github.com/shrazyk/counting-app" target="_blank" rel="noopener" style="color:inherit">AGPL-3.0</a></p>`;
 }
 
 const screens = { home: homeScreen, memories: memoriesScreen, stats: statsScreen, settings: settingsScreen };
@@ -692,8 +693,12 @@ function preparePage() {
   swipe.page = document.createElement('div');
   swipe.page.inert = true;
   swipe.page.innerHTML = screens[swipe.tab]();
-  swipe.page.style.cssText = `will-change:transform; position:absolute; top:${view.offsetTop + scrollY}px; left:${view.offsetLeft}px; width:${view.offsetWidth}px`;
-  document.body.append(swipe.page);
+  swipe.page.style.cssText = `will-change:transform; position:absolute; top:${view.offsetTop}px; left:${view.offsetLeft}px; width:${view.offsetWidth}px`;
+  // clips the incoming page so it can't widen the screen
+  const clip = document.createElement('div');
+  clip.style.cssText = 'position:fixed; inset:0; overflow:hidden; pointer-events:none';
+  clip.append(swipe.page);
+  document.body.append(clip);
 }
 
 function place(move) {
@@ -719,7 +724,7 @@ function finishSwipe(change, duration = SLIDE) {
   settle = () => {
     view.style.transition = view.style.transform = '';
     $('#pill').style.transition = '';
-    page?.remove();
+    page?.parentElement.remove();
     sliding = false;
     if (change) {
       currentTab = tab;
@@ -749,6 +754,9 @@ function slideTo(tab) {
 navigator.serviceWorker?.register('sw.js');
 
 // files
+// Android's picker hides the camera, so open it directly there
+if (/Android/.test(navigator.userAgent)) $('#camera').setAttribute('capture', 'environment');
+
 function shrinkPhoto(file) {
   return new Promise((resolve, reject) => {
     const image = new Image();
