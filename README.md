@@ -16,7 +16,7 @@ Local-first, with no accounts, no cloud and no tracking.
 
 > Android works, though it's experimental.
 
-  Tested on an iphone and Redmi note 9 (LineageOS 24)
+> Tested on an iPhone and Redmi Note 9 (LineageOS 24).
 
 ## Privacy & Storage
 
