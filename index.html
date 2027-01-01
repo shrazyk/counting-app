@@ -96,7 +96,7 @@ dialog img { width: 100%; max-height: 60vh; object-fit: contain; border-radius: 
 .from-left { animation: from-left .5s cubic-bezier(.3, 1.25, .5, 1); }
 @keyframes slide-up { from { transform: translateY(100%); } }
 @keyframes slide-down { to { transform: translateY(100%); } }
-dialog.closing { animation: slide-down .25s ease-in forwards; }
+dialog[open].closing { animation: slide-down .25s ease-in forwards; }
 @keyframes pop { 50% { transform: scale(1.6) rotate(-10deg); } }
 .enter > * { animation: rise .3s ease-out backwards; }
 .enter > :nth-child(3) { animation-delay: .05s; }
@@ -126,7 +126,7 @@ dialog[open] { animation: slide-up .3s ease-out; }
 
 <script>
 // bump this on every release
-const VERSION = '0.1.5';
+const VERSION = '0.1.6';
 
 // text: change the words in quotes
 const TEXT = {
