@@ -6,10 +6,14 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Proof">
 <title>Proof</title>
+<meta name="theme-color" content="#0e0e10">
 <link rel="apple-touch-icon" href="icon.png">
 <style>
 /* colors */
 :root { --bg: #0e0e10; --card: #19191c; --text: #f4f4f5; --muted: #85858d; --hot: #ff6b5e; --mint: #5ef2c2; }
+
+:root { color-scheme: dark; }
+:root[data-theme='light'] { color-scheme: light; --bg: #ffffff; --card: #f0f0f3; --text: #141416; --muted: #6b6b73; --hot: #e8493c; --mint: #0f9f75; }
 
 /* basics */
 html { overflow-x: hidden; }
@@ -48,7 +52,7 @@ input, select { width: 100%; margin-bottom: 10px; }
 .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
 figure { position: relative; }
 figure img { display: block; width: 100%; aspect-ratio: 3/4; object-fit: cover; border-radius: 4px; }
-figcaption { position: absolute; left: 4px; bottom: 4px; background: #000a; border-radius: 8px; padding: 2px 6px; font-size: 12px; }
+figcaption { position: absolute; left: 4px; bottom: 4px; background: #000a; color: #fff; border-radius: 8px; padding: 2px 6px; font-size: 12px; }
 
 /* calendar */
 .calendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
@@ -126,10 +130,13 @@ dialog[open] { animation: slide-up .3s ease-out; }
 
 <script>
 // bump this on every release
-const VERSION = '0.1.6';
+const VERSION = '0.1.7';
 
 // text: change the words in quotes
 const TEXT = {
+  theme: 'Theme',
+  dark: 'Dark',
+  light: 'Light',
   version: 'Version',
   newVersion: 'New version available:',
   update: 'Update',
@@ -337,6 +344,11 @@ function settingsScreen() {
       <button data-action="backup">${TEXT.saveBackup}</button>
       <button data-action="restore">${TEXT.restoreBackup}</button>
     </div>
+    <h2>${TEXT.theme}</h2>
+    <div class="two">
+      <button data-action="darkTheme" class="${data.theme === 'light' ? '' : 'hot'}">${TEXT.dark}</button>
+      <button data-action="lightTheme" class="${data.theme === 'light' ? 'hot' : ''}">${TEXT.light}</button>
+    </div>
     <h2>${TEXT.version}</h2>
     <p>${VERSION}</p>`;
 }
@@ -357,6 +369,7 @@ function movePill(tab) {
 }
 
 function render(animation = '') {
+  applyTheme();
   const view = $('#view');
   view.className = '';
   view.innerHTML = screens[currentTab]();
@@ -417,7 +430,21 @@ function photoSheet(index) {
 }
 
 // button actions
+function applyTheme() {
+  const theme = data.theme === 'light' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = theme;
+  $('meta[name="theme-color"]').content = theme === 'light' ? '#ffffff' : '#0e0e10';
+}
+
+function setTheme(theme) {
+  data.theme = theme;
+  saveData();
+  render();
+}
+
 const actions = {
+  darkTheme: () => setTheme('dark'),
+  lightTheme: () => setTheme('light'),
   update: () => location.reload(),
 
   close: () => closeSheet(),
@@ -489,7 +516,7 @@ document.onclick = event => {
   if (!target || !database) return;
   const { tab, action, open } = target.dataset;
 
-  if (tab) goTo(tab);
+  if (tab) slideTo(tab);
   if (action) actions[action](target);
   if (open !== undefined) photoSheet(open);
   if (target.id === 'shutter') {
@@ -500,6 +527,9 @@ document.onclick = event => {
 
 // swiping
 const SLIDE = 350;
+const TAP_SLIDE = 450;
+let settle;
+let settleTimer;
 let swipe;
 let sliding = false;
 
@@ -545,7 +575,7 @@ function preparePage() {
   const view = $('#view');
   view.className = '';
   const order = Object.keys(screens);
-  swipe.tab = order[order.indexOf(currentTab) + swipe.direction];
+  swipe.tab ||= order[order.indexOf(currentTab) + swipe.direction];
   if (!swipe.tab) return;
   swipe.page = document.createElement('div');
   swipe.page.inert = true;
@@ -562,10 +592,10 @@ function place(move) {
   setPill(from + (columns[swipe.tab] - from) * Math.min(Math.abs(move) / innerWidth, 1));
 }
 
-function finishSwipe(change) {
+function finishSwipe(change, duration = SLIDE) {
   const { page, tab, direction } = swipe;
   const view = $('#view');
-  const transition = `transform ${SLIDE}ms cubic-bezier(.3, 1.15, .5, 1)`;
+  const transition = `transform ${duration}ms cubic-bezier(.3, 1.1, .4, 1)`;
   view.style.transition = transition;
   $('#pill').style.transition = transition;
   if (page) page.style.transition = transition;
@@ -574,7 +604,7 @@ function finishSwipe(change) {
   swipe = null;
   sliding = true;
 
-  setTimeout(() => {
+  settle = () => {
     view.style.transition = view.style.transform = '';
     $('#pill').style.transition = '';
     page?.remove();
@@ -584,7 +614,22 @@ function finishSwipe(change) {
       scrollTo(0, 0);
       render();
     }
-  }, SLIDE);
+  };
+  settleTimer = setTimeout(settle, duration);
+}
+
+function slideTo(tab) {
+  if (sliding) {
+    clearTimeout(settleTimer);
+    settle();
+  }
+  if (tab === currentTab) return;
+  const order = Object.keys(screens);
+  swipe = { tab, direction: order.indexOf(tab) > order.indexOf(currentTab) ? 1 : -1 };
+  preparePage();
+  place(0);
+  void $('#view').offsetWidth;
+  finishSwipe(true, TAP_SLIDE);
 }
 
 // offline
