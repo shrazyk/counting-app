@@ -1,4 +1,4 @@
-A minimalist, local-first counter and memory log. No accounts, no cloud, no tracking.
+Local-first, with no accounts, no cloud and no tracking.
 
 ## Features
 
@@ -26,8 +26,6 @@ Use **Settings → Save backup** to save a JSON file with your entries and photo
 
 Back up before you delete the Home Screen icon, clear website data or switch devices. The backup file is not encrypted, so keep it somewhere private.
 
-## Yes it's vibecoded.
-
 ## License
 
-GPL-3.0, see [LICENSE](LICENSE).
+AGPL-3.0, see [LICENSE](LICENSE).
