@@ -156,6 +156,23 @@ dialog[open] { animation: slide-up .45s cubic-bezier(.3, 1.1, .4, 1); }
 dialog > * { animation: rise .3s ease-out backwards; }
 .pop { display: inline-block; animation: pop .6s .1s; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* alignment: headings and cards share the left edge, text inside cards starts --inset in */
+:root { --inset: 16px; --radius: 14px; }
+h1, h2, h3, main > p, .empty { padding-left: 0; padding-right: 0; }
+.row, .streak, .hero { padding-left: var(--inset); padding-right: var(--inset); }
+input, select, main button, dialog button { padding-left: var(--inset); text-align: left; }
+.seg button { padding-left: calc(var(--inset) - 3px); }
+.hero { text-align: left; }
+
+/* corners */
+.row, .streak, input, select, main button, dialog button, .seg, dialog img, video, #pill, .hero .status, .update { border-radius: var(--radius); }
+.seg button, .seg::before { border-radius: calc(var(--radius) - 3px); }
+figure img, .calendar i { border-radius: 8px; }
+@supports (corner-shape: squircle) {
+  :root { --radius: 22px; }
+  .row, .streak, input, select, main button, dialog button, .seg, .seg button, .seg::before, dialog img, video, #pill, .hero .status, figure img, .calendar i { corner-shape: squircle; }
+}
 </style>
 </head>
 <body>
@@ -177,7 +194,7 @@ dialog > * { animation: rise .3s ease-out backwards; }
 
 <script>
 // bump this on every release
-const VERSION = '0.2.3';
+const VERSION = '0.2.4';
 
 // text: change the words in quotes
 const TEXT = {
