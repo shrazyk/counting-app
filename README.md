@@ -14,7 +14,7 @@ Local-first, with no accounts, no cloud and no tracking.
 2. Tap **Share** → **Add to Home Screen**.
 3. Open it from the new icon before logging anything.
 
-> Android works, though it's not perfect.
+> Android works, though it's experimental.
 
 ## Privacy & Storage
 
@@ -30,4 +30,4 @@ Back up before you delete the Home Screen icon, clear website data or switch dev
 
 AGPL-3.0, see [LICENSE](LICENSE).
 
-## it's vibecoded, made this out of boredom.
+## it's vibecoded.
