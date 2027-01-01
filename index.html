@@ -12,9 +12,11 @@
 :root { --bg: #0e0e10; --card: #19191c; --text: #f4f4f5; --muted: #85858d; --hot: #ff6b5e; --mint: #5ef2c2; }
 
 /* basics */
+html { overflow-x: hidden; }
 * { box-sizing: border-box; margin: 0; }
 body {
   overflow-x: hidden;
+  touch-action: pan-y;
   min-height: 100vh;
   max-width: 520px; margin: auto;
   padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 110px);
@@ -56,7 +58,7 @@ figcaption { position: absolute; left: 4px; bottom: 4px; background: #000a; bord
 /* bottom bar */
 nav { 
   position: fixed; left: 0; right: 0; bottom: 0;
-  display: flex; justify-content: space-around; align-items: center;
+  display: grid; grid-template-columns: repeat(5, 1fr); justify-items: center; align-items: center;
   padding: 8px 4px calc(env(safe-area-inset-bottom) + 8px);
   background: var(--bg); border-top: 1px solid var(--card);
  }
@@ -418,24 +420,86 @@ document.onclick = event => {
 };
 
 // swiping
-let swipeStart;
+const SLIDE = 350;
+let swipe;
+let sliding = false;
 
 document.addEventListener('touchstart', event => {
-  const blocked = $('#sheet').open || event.touches.length > 1 || event.target.closest('nav, input, select');
-  swipeStart = blocked ? null : event.touches[0];
+  const blocked = sliding || !database || $('#sheet').open || event.touches.length > 1 || event.target.closest('nav, input, select');
+  if (swipe?.page) finishSwipe(false);
+  const touch = event.touches[0];
+  swipe = blocked ? null : { x: touch.clientX, y: touch.clientY };
 }, { passive: true });
 
-document.addEventListener('touchend', event => {
-  if (!swipeStart || !database) return;
-  const x = event.changedTouches[0].clientX - swipeStart.clientX;
-  const y = event.changedTouches[0].clientY - swipeStart.clientY;
-  swipeStart = null;
-  if (Math.abs(x) < 60 || Math.abs(x) < Math.abs(y) * 1.5) return;
+document.addEventListener('touchmove', event => {
+  if (!swipe) return;
+  const x = event.touches[0].clientX - swipe.x;
+  const y = event.touches[0].clientY - swipe.y;
 
+  if (!swipe.direction) {
+    if (Math.abs(x) < 10 && Math.abs(y) < 10) return;
+    if (Math.abs(y) > Math.abs(x)) { swipe = null; return; }
+    swipe.direction = x < 0 ? 1 : -1;
+    preparePage();
+  }
+
+  event.preventDefault();
+  let move = swipe.direction === 1 ? Math.min(x, 0) : Math.max(x, 0);
+  if (!swipe.page) move = x / 4;
+  swipe.speed = (move - (swipe.move || 0)) / Math.max(event.timeStamp - (swipe.time || 0), 1);
+  swipe.move = move;
+  swipe.time = event.timeStamp;
+  place(move);
+}, { passive: false });
+
+function endSwipe(event) {
+  if (!swipe?.direction) { swipe = null; return; }
+  const move = swipe.move || 0;
+  const flick = swipe.speed * -swipe.direction > 0.4 && event.timeStamp - swipe.time < 100;
+  finishSwipe(event.type === 'touchend' && !!swipe.page && (Math.abs(move) > innerWidth / 3 || flick));
+}
+document.addEventListener('touchend', endSwipe);
+document.addEventListener('touchcancel', endSwipe);
+
+function preparePage() {
+  const view = $('#view');
+  view.className = '';
   const order = Object.keys(screens);
-  const next = order[order.indexOf(currentTab) + (x < 0 ? 1 : -1)];
-  if (next) goTo(next);
-});
+  swipe.tab = order[order.indexOf(currentTab) + swipe.direction];
+  if (!swipe.tab) return;
+  swipe.page = document.createElement('div');
+  swipe.page.inert = true;
+  swipe.page.innerHTML = screens[swipe.tab]();
+  swipe.page.style.cssText = `position:absolute; top:${view.offsetTop + scrollY}px; left:${view.offsetLeft}px; width:${view.offsetWidth}px`;
+  document.body.append(swipe.page);
+}
+
+function place(move) {
+  $('#view').style.transform = `translateX(${move}px)`;
+  if (swipe.page) swipe.page.style.transform = `translateX(${move + swipe.direction * innerWidth}px)`;
+}
+
+function finishSwipe(change) {
+  const { page, tab, direction } = swipe;
+  const view = $('#view');
+  const transition = `transform ${SLIDE}ms cubic-bezier(.3, 1.15, .5, 1)`;
+  view.style.transition = transition;
+  if (page) page.style.transition = transition;
+  place(change ? -direction * innerWidth : 0);
+  swipe = null;
+  sliding = true;
+
+  setTimeout(() => {
+    view.style.transition = view.style.transform = '';
+    page?.remove();
+    sliding = false;
+    if (change) {
+      currentTab = tab;
+      scrollTo(0, 0);
+      render();
+    }
+  }, SLIDE);
+}
 
 // offline
 navigator.serviceWorker?.register('sw.js');
