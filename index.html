@@ -123,6 +123,8 @@ dialog {
 }
 dialog img { width: 100%; max-height: 60vh; object-fit: contain; border-radius: 22px; margin-bottom: 12px; }
 
+video { width: 100%; height: 60vh; object-fit: cover; border-radius: 22px; background: #000; }
+
 /* animations */
 @keyframes rise { from { opacity: 0; transform: translateY(18px); } }
 @keyframes from-right { from { opacity: 0; transform: translateX(100%); } }
@@ -156,15 +158,19 @@ dialog[open] { animation: slide-up .3s ease-out; }
 </nav>
 
 <input type="file" id="camera" accept="image/*" hidden>
-<input type="file" id="restore" accept=".json" hidden>
+<input type="file" id="restore" accept=".json,.txt,application/json,text/plain" hidden>
 <dialog id="sheet"></dialog>
 
 <script>
 // bump this on every release
-const VERSION = '0.1.30';
+const VERSION = '0.1.31';
 
 // text: change the words in quotes
 const TEXT = {
+  takePhoto: 'Take photo',
+  flip: 'Flip',
+  gallery: 'Gallery',
+  noCamera: 'Could not open the camera. Allow camera access, or pick from the gallery.',
   byCategory: 'By category',
   byDay: 'By day',
   theme: 'Theme',
@@ -473,6 +479,7 @@ function goTo(tab) {
 let closeTimer;
 
 function closeSheet() {
+  stopCamera();
   $('#sheet').classList.add('closing');
   closeTimer = setTimeout(() => {
     $('#sheet').close();
@@ -481,6 +488,7 @@ function closeSheet() {
 }
 
 function openSheet(html) {
+  stopCamera();
   clearTimeout(closeTimer);
   $('#sheet').classList.remove('closing');
   $('#sheet').innerHTML = html;
@@ -552,7 +560,65 @@ async function switchMemories(button, change, direction) {
   results.animate?.([{ opacity: 0, transform: `translateX(${direction * 40}px)` }, { opacity: 1, transform: 'none' }], { duration: 450, easing: 'cubic-bezier(.3, 1.1, .4, 1)' });
 }
 
+// camera (Android)
+const isAndroid = /Android/.test(navigator.userAgent);
+let stream;
+let facing = 'environment';
+let cameraRequest = 0;
+
+function stopCamera() {
+  cameraRequest++;
+  stream?.getTracks().forEach(track => track.stop());
+  stream = null;
+}
+
+async function openCamera() {
+  openSheet(`
+    <video id="video" autoplay playsinline muted></video>
+    <p id="cameraError"></p>
+    <div class="two">
+      <button data-action="close">${TEXT.close}</button>
+      <button data-action="flipCamera">${TEXT.flip}</button>
+      <button data-action="pickPhoto">${TEXT.gallery}</button>
+    </div>
+    <div class="two"><button class="hot" data-action="takePhoto">${TEXT.takePhoto}</button></div>`);
+  const request = cameraRequest;
+  try {
+    const opened = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing }, audio: false });
+    if (request !== cameraRequest || !$('#sheet').open) {
+      opened.getTracks().forEach(track => track.stop());
+      return;
+    }
+    stream = opened;
+    $('#video').srcObject = stream;
+  } catch {
+    if (request === cameraRequest) $('#cameraError').textContent = TEXT.noCamera;
+  }
+}
+
+function takePhoto() {
+  const video = $('#video');
+  if (!video.videoWidth) return;
+  const scale = Math.min(1, 1280 / Math.max(video.videoWidth, video.videoHeight));
+  const canvas = document.createElement('canvas');
+  canvas.width = video.videoWidth * scale;
+  canvas.height = video.videoHeight * scale;
+  canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+  newPhoto = canvas.toDataURL('image/jpeg', 0.8);
+  newProofSheet();
+}
+
+$('#sheet').addEventListener('close', () => {
+  if (!$('#sheet').open) stopCamera();
+});
+
 const actions = {
+  takePhoto,
+  pickPhoto: () => $('#camera').click(),
+  flipCamera() {
+    facing = facing === 'environment' ? 'user' : 'environment';
+    openCamera();
+  },
   groupCategory() {
     groupByDay = false;
     render('enter');
@@ -614,11 +680,28 @@ const actions = {
     render();
   },
 
-  backup() {
+  async backup() {
+    const name = `counter-${dayKey(Date.now())}`;
+    const json = JSON.stringify(data);
+
+    // Android: share sheet (it refuses .json, so use .txt)
+    const file = new File([json], `${name}.txt`, { type: 'text/plain' });
+    if (isAndroid && navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file] });
+        return;
+      } catch (error) {
+        if (error.name === 'AbortError') return;
+      }
+    }
+
     const link = document.createElement('a');
-    link.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
-    link.download = `proof-${dayKey(Date.now())}.json`;
+    link.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+    link.download = `${name}.json`;
+    document.body.append(link);
     link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
   },
 
   restore: () => $('#restore').click()
@@ -633,8 +716,9 @@ document.onclick = event => {
   if (action) actions[action](target);
   if (open !== undefined) photoSheet(open);
   if (target.id === 'shutter') {
-    if (data.categories.length) $('#camera').click();
-    else goTo('settings');
+    if (!data.categories.length) goTo('settings');
+    else if (isAndroid && navigator.mediaDevices?.getUserMedia) openCamera();
+    else $('#camera').click();
   }
 };
 
@@ -754,9 +838,6 @@ function slideTo(tab) {
 navigator.serviceWorker?.register('sw.js');
 
 // files
-// Android's picker hides the camera, so open it directly there
-if (/Android/.test(navigator.userAgent)) $('#camera').setAttribute('capture', 'environment');
-
 function shrinkPhoto(file) {
   return new Promise((resolve, reject) => {
     const image = new Image();
