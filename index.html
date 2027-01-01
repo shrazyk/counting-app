@@ -163,7 +163,7 @@ dialog[open] { animation: slide-up .3s ease-out; }
 
 <script>
 // bump this on every release
-const VERSION = '0.2.0';
+const VERSION = '0.2.1';
 
 // text: change the words in quotes
 const TEXT = {
@@ -442,7 +442,7 @@ function settingsScreen() {
       <button data-action="lightTheme" class="${data.theme === 'light' ? 'hot' : ''}">${TEXT.light}</button>
     </div>
     <h2>${TEXT.version}</h2>
-    <p>${VERSION} · <a href="https://github.com/shrazyk/counting-app" target="_blank" rel="noopener" style="color:inherit">AGPL-3.0</a></p>`;
+    <p>${VERSION} · <a href="https://github.com/shrazyk/counting-app/blob/main/LICENSE" target="_blank" rel="noopener" style="color:inherit">AGPL-3.0</a></p>`;
 }
 
 const screens = { home: homeScreen, memories: memoriesScreen, stats: statsScreen, settings: settingsScreen };
