@@ -18,7 +18,7 @@
 /* basics */
 html { overflow-x: hidden; }
 * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
-.theming, .theming * { transition: background-color .4s, color .4s, border-color .4s, box-shadow .4s !important; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .4s; }
 body {
   overflow-x: hidden;
   touch-action: pan-y;
@@ -137,10 +137,12 @@ dialog[open] { animation: slide-up .3s ease-out; }
 
 <script>
 // bump this on every release
-const VERSION = '0.1.10';
+const VERSION = '0.1.11';
 
 // text: change the words in quotes
 const TEXT = {
+  byHabit: 'By habit',
+  byDay: 'By day',
   theme: 'Theme',
   dark: 'Dark',
   light: 'Light',
@@ -188,6 +190,7 @@ let data = { habits: ['Workout'], logs: [] };
 let database;
 let currentTab = 'home';
 let onlyFavorites = false;
+let groupByDay = false;
 let newPhoto;
 let justSaved;
 
@@ -289,7 +292,7 @@ function photoTile(log) {
   return `
     <figure data-open="${data.logs.indexOf(log)}">
       <img src="${escapeHtml(log.photo)}" alt="${escapeHtml(log.habit)}">
-      <figcaption>${log.fav ? '♥ ' : ''}${clock(log.time)}</figcaption>
+      <figcaption>${log.fav ? '♥ ' : ''}${groupByDay ? clock(log.time) : new Date(log.time).toLocaleDateString([], { day: 'numeric', month: 'short' }) + ' ' + clock(log.time)}</figcaption>
     </figure>`;
 }
 
@@ -298,14 +301,16 @@ function memoriesScreen() {
     .filter(log => !onlyFavorites || log.fav)
     .sort((a, b) => b.time - a.time);
 
-  const days = {};
+  const groups = new Map();
   for (const log of logs) {
-    (days[dayKey(log.time)] ||= []).push(log);
+    const name = groupByDay ? longDate(log.time) : log.habit;
+    if (!groups.has(name)) groups.set(name, []);
+    groups.get(name).push(log);
   }
 
-  const sections = Object.values(days).map(dayLogs => `
-    <h2>${longDate(dayLogs[0].time)}</h2>
-    <div class="grid">${dayLogs.map(photoTile).join('')}</div>`);
+  const sections = [...groups].map(([name, groupLogs]) => `
+    <h2>${escapeHtml(name)}</h2>
+    <div class="grid">${groupLogs.map(photoTile).join('')}</div>`);
 
   const empty = onlyFavorites ? TEXT.noFavorites : TEXT.noProof;
 
@@ -314,6 +319,10 @@ function memoriesScreen() {
     <div class="two">
       <button data-action="showAll" class="${onlyFavorites ? '' : 'hot'}">${TEXT.all}</button>
       <button data-action="showFavorites" class="${onlyFavorites ? 'hot' : ''}">${TEXT.favorites}</button>
+    </div>
+    <div class="two">
+      <button data-action="groupHabit" class="${groupByDay ? '' : 'hot'}">${TEXT.byHabit}</button>
+      <button data-action="groupDay" class="${groupByDay ? 'hot' : ''}">${TEXT.byDay}</button>
     </div>
     ${sections.join('') || `<p>${empty}</p>`}`;
 }
@@ -443,23 +452,25 @@ function applyTheme() {
   $('meta[name="theme-color"]').content = theme === 'light' ? '#ffffff' : '#0e0e10';
 }
 
-let themeTimer;
-
 function setTheme(theme) {
-  const root = document.documentElement;
-  clearTimeout(themeTimer);
-  root.classList.add('theming');
-  void root.offsetWidth;
-
-  data.theme = theme;
-  saveData();
-  applyTheme();
-  $('[data-action="darkTheme"]').classList.toggle('hot', theme === 'dark');
-  $('[data-action="lightTheme"]').classList.toggle('hot', theme === 'light');
-  themeTimer = setTimeout(() => root.classList.remove('theming'), 450);
+  const change = () => {
+    data.theme = theme;
+    saveData();
+    render();
+  };
+  if (document.startViewTransition) document.startViewTransition(change);
+  else change();
 }
 
 const actions = {
+  groupHabit() {
+    groupByDay = false;
+    render('enter');
+  },
+  groupDay() {
+    groupByDay = true;
+    render('enter');
+  },
   darkTheme: () => setTheme('dark'),
   lightTheme: () => setTheme('light'),
   update: () => location.reload(),
@@ -597,7 +608,7 @@ function preparePage() {
   swipe.page = document.createElement('div');
   swipe.page.inert = true;
   swipe.page.innerHTML = screens[swipe.tab]();
-  swipe.page.style.cssText = `position:absolute; top:${view.offsetTop + scrollY}px; left:${view.offsetLeft}px; width:${view.offsetWidth}px`;
+  swipe.page.style.cssText = `will-change:transform; position:absolute; top:${view.offsetTop + scrollY}px; left:${view.offsetLeft}px; width:${view.offsetWidth}px`;
   document.body.append(swipe.page);
 }
 
@@ -629,7 +640,8 @@ function finishSwipe(change, duration = SLIDE) {
     if (change) {
       currentTab = tab;
       scrollTo(0, 0);
-      render();
+      view.replaceChildren(...page.childNodes);
+      movePill(tab);
     }
   };
   settleTimer = setTimeout(settle, duration);
