@@ -16,6 +16,8 @@ Local-first, with no accounts, no cloud and no tracking.
 
 > Android works, though it's experimental.
 
+  Tested on an iphone and Redmi note 9 (LineageOS 24)
+
 ## Privacy & Storage
 
 Your categories, notes and photos are stored on your device in the browser's IndexedDB. The app does not upload them anywhere. The app itself is hosted on GitHub Pages, and it contacts it to load and to check for updates.
