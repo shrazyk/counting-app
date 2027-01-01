@@ -30,4 +30,4 @@ Back up before you delete the Home Screen icon, clear website data or switch dev
 
 AGPL-3.0, see [LICENSE](LICENSE).
 
-## it's vibecoded.
+## 100% vibecoded.
