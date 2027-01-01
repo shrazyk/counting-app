@@ -144,7 +144,7 @@ dialog[open] { animation: slide-up .3s ease-out; }
 
 <script>
 // bump this on every release
-const VERSION = '0.1.14';
+const VERSION = '0.1.15';
 
 // text: change the words in quotes
 const TEXT = {
@@ -163,13 +163,13 @@ const TEXT = {
   addProof: 'Add proof',
   noHabits: 'Add a habit in Settings.',
   today: '× today',
-  notToday: 'Not done today',
+  notToday: 'Nothing yet.',
   noFavorites: 'No favorites yet.',
   noProof: 'Tap the big button to add your first memory.',
   all: 'All',
   favorites: '♥ Favorites',
-  total: 'Total times',
-  proofDays: 'Days with proof',
+  total: 'Total memories',
+  proofDays: 'Active days',
   lastDays: 'Last 35 days',
   habits: 'Habits',
   remove: 'Remove',
@@ -193,7 +193,7 @@ const TEXT = {
 };
 
 // state
-let data = { habits: ['Workout'], logs: [] };
+let data = { habits: ['example'], logs: [] };
 let database;
 let currentTab = 'home';
 let onlyFavorites = false;
