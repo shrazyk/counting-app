@@ -17,7 +17,8 @@
 :root[data-theme='light'] { color-scheme: light; --bg: #ffffff; --card: #f0f0f3; --text: #141416; --muted: #6b6b73; --hot: #e8493c; }
 
 /* basics */
-html { overflow-x: hidden; }
+html { overflow-x: hidden; scrollbar-width: none; }
+::-webkit-scrollbar { display: none; }
 * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .4s; }
 body {
@@ -115,6 +116,17 @@ nav button:nth-of-type(5) { grid-column: 5; }
 .seg button { position: relative; background: none; transition: color .3s, transform .15s; }
 .seg button.on { color: var(--bg); font-weight: 600; }
 
+/* shared alignment and cards: text starts 19px in everywhere */
+h1, h2, h3, main > p, .empty { padding-left: 19px; }
+.empty { margin-top: 28px; padding-right: 19px; }
+.seg button { text-align: left; padding-left: 16px; }
+input, select { padding: 14px 19px; border-radius: 16px; }
+main button { border-radius: 16px; }
+.row { margin-bottom: 10px; padding: 18px 19px; border: 0; border-radius: 24px; background: var(--card); }
+.row button { background: var(--bg); }
+.row button.hot { background: var(--text); }
+.streak { padding: 18px 19px; }
+
 /* popup */
 dialog {
   width: 100%; height: 100%; max-width: 100%; max-height: 100%;
@@ -133,13 +145,15 @@ video { width: 100%; height: 60vh; object-fit: cover; border-radius: 22px; backg
 .from-left { animation: from-left .5s cubic-bezier(.3, 1.25, .5, 1); }
 @keyframes slide-up { from { transform: translateY(100%); } }
 @keyframes slide-down { to { transform: translateY(100%); } }
-dialog[open].closing { animation: slide-down .25s ease-in forwards; }
+dialog[open].closing { animation: slide-down .3s cubic-bezier(.4, 0, 1, 1) forwards; }
 @keyframes pop { 50% { transform: scale(1.6) rotate(-10deg); } }
 .enter > * { animation: rise .3s ease-out backwards; }
 .enter > :nth-child(3) { animation-delay: .05s; }
 .enter > :nth-child(4) { animation-delay: .1s; }
 .enter > :nth-child(n+5) { animation-delay: .15s; }
-dialog[open] { animation: slide-up .3s ease-out; }
+dialog { box-shadow: 0 100px 0 var(--bg); scrollbar-width: none; }
+dialog[open] { animation: slide-up .45s cubic-bezier(.3, 1.1, .4, 1); }
+dialog > * { animation: rise .3s ease-out backwards; }
 .pop { display: inline-block; animation: pop .6s .1s; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
@@ -163,7 +177,7 @@ dialog[open] { animation: slide-up .3s ease-out; }
 
 <script>
 // bump this on every release
-const VERSION = '0.2.1';
+const VERSION = '0.2.3';
 
 // text: change the words in quotes
 const TEXT = {
@@ -399,7 +413,7 @@ function memoriesScreen() {
     <h1>${TEXT.memories}</h1>
     ${segment(onlyFavorites, ['showAll', 'all'], ['showFavorites', 'favorites'])}
     ${segment(groupByDay, ['groupCategory', 'byCategory'], ['groupDay', 'byDay'])}
-    <div id="results">${sections.join('') || `<p>${empty}</p>`}</div>`;
+    <div id="results">${sections.join('') || `<p class="empty">${empty}</p>`}</div>`;
 }
 
 function statsScreen() {
@@ -486,13 +500,14 @@ function closeSheet() {
   closeTimer = setTimeout(() => {
     $('#sheet').close();
     $('#sheet').classList.remove('closing');
-  }, 250);
+  }, 300);
 }
 
 function openSheet(html) {
   stopCamera();
   clearTimeout(closeTimer);
   $('#sheet').classList.remove('closing');
+  $('#sheet').style.cssText = '';
   $('#sheet').innerHTML = html;
   if (!$('#sheet').open) $('#sheet').showModal();
 }
@@ -845,6 +860,40 @@ function slideTo(tab) {
   void $('#view').offsetWidth;
   finishSwipe(true, TAP_SLIDE);
 }
+
+// swipe down to close a popup
+let drag;
+
+$('#sheet').addEventListener('touchstart', event => {
+  const blocked = $('#sheet').scrollTop > 0 || event.touches.length > 1 || event.target.closest('input, select, button');
+  drag = blocked ? null : { y: event.touches[0].clientY, move: 0, speed: 0, time: event.timeStamp };
+}, { passive: true });
+
+$('#sheet').addEventListener('touchmove', event => {
+  if (!drag) return;
+  const move = event.touches[0].clientY - drag.y;
+  if (move <= 0 && !drag.move) return;
+  event.preventDefault();
+  drag.speed = (move - drag.move) / Math.max(event.timeStamp - drag.time, 1);
+  drag.move = Math.max(move, 0);
+  drag.time = event.timeStamp;
+  Object.assign($('#sheet').style, { animation: 'none', transition: 'none', transform: `translateY(${drag.move}px)` });
+}, { passive: false });
+
+function endDrag(event) {
+  if (!drag?.move) { drag = null; return; }
+  const sheet = $('#sheet');
+  const flick = drag.speed > 0.5 && event.timeStamp - drag.time < 100;
+  const dismiss = event.type === 'touchend' && (drag.move > 120 || flick);
+  drag = null;
+  sheet.style.transition = 'transform .35s cubic-bezier(.3, 1.1, .4, 1)';
+  sheet.style.transform = dismiss ? 'translateY(110%)' : 'translateY(0)';
+  if (!dismiss) return;
+  stopCamera();
+  closeTimer = setTimeout(() => sheet.close(), 300);
+}
+$('#sheet').addEventListener('touchend', endDrag);
+$('#sheet').addEventListener('touchcancel', endDrag);
 
 // offline
 navigator.serviceWorker?.register('sw.js');
