@@ -125,8 +125,14 @@ dialog[open] { animation: slide-up .3s ease-out; }
 <dialog id="sheet"></dialog>
 
 <script>
+// bump this on every release
+const VERSION = '0.1.5';
+
 // text: change the words in quotes
 const TEXT = {
+  version: 'Version',
+  newVersion: 'New version available:',
+  update: 'Update',
   streaks: 'Streaks',
   memories: 'Memories',
   stats: 'Stats',
@@ -223,6 +229,34 @@ function showMessage(text) {
   $('#view').insertAdjacentHTML('afterbegin', `<p>${text}</p>`);
 }
 
+// updates
+let latestVersion;
+
+async function checkForUpdate() {
+  try {
+    const response = await fetch('index.html', { cache: 'no-store' });
+    if (!response.ok) return;
+    const found = (await response.text()).match(/^const VERSION = '([\d.]+)';/m)?.[1];
+    if (!found || found === latestVersion) return;
+    if (found.localeCompare(VERSION, undefined, { numeric: true }) <= 0) return;
+    latestVersion = found;
+    if (!document.activeElement?.matches('input')) render();
+  } catch {}
+}
+
+function updateNotice() {
+  if (!latestVersion) return '';
+  return `
+    <div class="row">
+      <div>${TEXT.newVersion} ${latestVersion}</div>
+      <button class="hot" data-action="update">${TEXT.update}</button>
+    </div>`;
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && database) checkForUpdate();
+});
+
 // screens
 function homeScreen() {
   const cards = data.habits.map(habit => {
@@ -234,7 +268,7 @@ function homeScreen() {
         <span class="big ${habit === justSaved ? 'pop' : ''}">🔥 ${countStreak(logs)}</span>
       </div>`;
   });
-  return `<h1>${TEXT.streaks}</h1>` + (cards.join('') || `<p>${TEXT.noHabits}</p>`);
+  return `<h1>${TEXT.streaks}</h1>` + updateNotice() + (cards.join('') || `<p>${TEXT.noHabits}</p>`);
 }
 
 function photoTile(log) {
@@ -293,6 +327,7 @@ function settingsScreen() {
     </div>`);
   return `
     <h1>${TEXT.settings}</h1>
+    ${updateNotice()}
     <h2>${TEXT.habits}</h2>
     ${habits.join('')}
     <input id="name" placeholder="${TEXT.newHabit}" maxlength="30">
@@ -301,7 +336,9 @@ function settingsScreen() {
     <div class="two">
       <button data-action="backup">${TEXT.saveBackup}</button>
       <button data-action="restore">${TEXT.restoreBackup}</button>
-    </div>`;
+    </div>
+    <h2>${TEXT.version}</h2>
+    <p>${VERSION}</p>`;
 }
 
 const screens = { home: homeScreen, memories: memoriesScreen, stats: statsScreen, settings: settingsScreen };
@@ -381,6 +418,8 @@ function photoSheet(index) {
 
 // button actions
 const actions = {
+  update: () => location.reload(),
+
   close: () => closeSheet(),
 
   saveProof() {
@@ -599,6 +638,7 @@ async function start() {
     data = (await loadData()) || data;
     navigator.storage?.persist?.();
     render('enter');
+    checkForUpdate();
   } catch {
     showMessage(TEXT.noStorage);
   }
