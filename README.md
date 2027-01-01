@@ -13,4 +13,4 @@ Everything—including streaks, notes, backups, and **all photos/images**—is s
 
 Use **Settings → Backup** to export a JSON copy before clearing browser data or switching devices.
 
-Yes vibecoded.
+## Yes it's vibecoded.
