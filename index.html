@@ -91,6 +91,13 @@ nav button:nth-of-type(3) { grid-column: 3; }
 nav button:nth-of-type(4) { grid-column: 4; }
 nav button:nth-of-type(5) { grid-column: 5; }
 
+/* switches */
+.seg { position: relative; display: grid; grid-template-columns: 1fr 1fr; margin-top: 10px; padding: 3px; border-radius: 15px; background: var(--card); }
+.seg::before { content: ''; position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 12px; background: var(--text); transition: transform .45s cubic-bezier(.3, 1.1, .4, 1); }
+.seg.second::before { transform: translateX(100%); }
+.seg button { position: relative; background: none; transition: color .3s, transform .15s; }
+.seg button.on { color: var(--bg); font-weight: 600; }
+
 /* popup */
 dialog {
   width: 100%; height: 100%; max-width: 100%; max-height: 100%;
@@ -137,7 +144,7 @@ dialog[open] { animation: slide-up .3s ease-out; }
 
 <script>
 // bump this on every release
-const VERSION = '0.1.11';
+const VERSION = '0.1.12';
 
 // text: change the words in quotes
 const TEXT = {
@@ -296,6 +303,11 @@ function photoTile(log) {
     </figure>`;
 }
 
+function segment(second, left, right) {
+  const button = ([action, text], on) => `<button data-action="${action}" class="${on ? 'on' : ''}">${TEXT[text]}</button>`;
+  return `<div class="seg ${second ? 'second' : ''}">${button(left, !second)}${button(right, second)}</div>`;
+}
+
 function memoriesScreen() {
   const logs = data.logs
     .filter(log => !onlyFavorites || log.fav)
@@ -316,15 +328,9 @@ function memoriesScreen() {
 
   return `
     <h1>${TEXT.memories}</h1>
-    <div class="two">
-      <button data-action="showAll" class="${onlyFavorites ? '' : 'hot'}">${TEXT.all}</button>
-      <button data-action="showFavorites" class="${onlyFavorites ? 'hot' : ''}">${TEXT.favorites}</button>
-    </div>
-    <div class="two">
-      <button data-action="groupHabit" class="${groupByDay ? '' : 'hot'}">${TEXT.byHabit}</button>
-      <button data-action="groupDay" class="${groupByDay ? 'hot' : ''}">${TEXT.byDay}</button>
-    </div>
-    ${sections.join('') || `<p>${empty}</p>`}`;
+    ${segment(onlyFavorites, ['showAll', 'all'], ['showFavorites', 'favorites'])}
+    ${segment(groupByDay, ['groupHabit', 'byHabit'], ['groupDay', 'byDay'])}
+    <div id="results">${sections.join('') || `<p>${empty}</p>`}</div>`;
 }
 
 function statsScreen() {
@@ -462,6 +468,28 @@ function setTheme(theme) {
   else change();
 }
 
+let switchCount = 0;
+
+async function switchMemories(button, change, direction) {
+  if (button.classList.contains('on')) return;
+  const segmentBox = button.parentElement;
+  segmentBox.classList.toggle('second', direction === 1);
+  segmentBox.querySelectorAll('button').forEach(other => other.classList.toggle('on', other === button));
+  change();
+
+  const results = button.closest('main').querySelector('#results');
+  const current = ++switchCount;
+  const away = { opacity: 0, transform: `translateX(${-direction * 40}px)` };
+  await results.animate?.([away], { duration: 140, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {});
+  if (current !== switchCount) return;
+
+  const next = document.createElement('div');
+  next.innerHTML = memoriesScreen();
+  results.innerHTML = next.querySelector('#results').innerHTML;
+  results.getAnimations?.().forEach(animation => animation.cancel());
+  results.animate?.([{ opacity: 0, transform: `translateX(${direction * 40}px)` }, { opacity: 1, transform: 'none' }], { duration: 450, easing: 'cubic-bezier(.3, 1.1, .4, 1)' });
+}
+
 const actions = {
   groupHabit() {
     groupByDay = false;
@@ -486,15 +514,10 @@ const actions = {
     justSaved = null;
   },
 
-  showAll() {
-    onlyFavorites = false;
-    render('enter');
-  },
-
-  showFavorites() {
-    onlyFavorites = true;
-    render('enter');
-  },
+  showAll: button => switchMemories(button, () => onlyFavorites = false, -1),
+  showFavorites: button => switchMemories(button, () => onlyFavorites = true, 1),
+  groupHabit: button => switchMemories(button, () => groupByDay = false, -1),
+  groupDay: button => switchMemories(button, () => groupByDay = true, 1),
 
   favorite(button) {
     const log = data.logs[button.dataset.index];
