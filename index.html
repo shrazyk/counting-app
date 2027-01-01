@@ -144,11 +144,11 @@ dialog[open] { animation: slide-up .3s ease-out; }
 
 <script>
 // bump this on every release
-const VERSION = '0.1.22';
+const VERSION = '0.1.23';
 
 // text: change the words in quotes
 const TEXT = {
-  byHabit: 'By category',
+  byCategory: 'By category',
   byDay: 'By day',
   theme: 'Theme',
   dark: 'Dark',
@@ -161,7 +161,7 @@ const TEXT = {
   stats: 'Stats',
   settings: 'Settings',
   addProof: 'Add memory',
-  noHabits: 'Add a category in Settings.',
+  noCategories: 'Add a category in Settings.',
   today: '× today',
   notToday: 'Nothing today yet...',
   noFavorites: 'No favorites yet.',
@@ -171,10 +171,10 @@ const TEXT = {
   total: 'Total memories',
   proofDays: 'Active days',
   lastDays: 'Last 35 days',
-  habits: 'Categories',
+  categories: 'Categories',
   remove: 'Remove',
-  newHabit: 'New category',
-  addHabit: 'Add category',
+  newCategory: 'New category',
+  addCategory: 'Add category',
   backup: 'Backup',
   saveBackup: 'Save backup',
   restoreBackup: 'Restore backup',
@@ -193,7 +193,7 @@ const TEXT = {
 };
 
 // state
-let data = { habits: ['example'], logs: [] };
+let data = { categories: ['example'], logs: [] };
 let database;
 let currentTab = 'home';
 let onlyFavorites = false;
@@ -281,24 +281,39 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden && database) checkForUpdate();
 });
 
+// converts data saved by older versions
+function upgradeData(saved) {
+  if (saved.habits) {
+    saved.categories = saved.habits;
+    delete saved.habits;
+  }
+  for (const log of saved.logs || []) {
+    if (log.habit !== undefined) {
+      log.category = log.habit;
+      delete log.habit;
+    }
+  }
+  return saved;
+}
+
 // screens
 function homeScreen() {
-  const cards = data.habits.map(habit => {
-    const logs = data.logs.filter(log => log.habit === habit);
+  const cards = data.categories.map(category => {
+    const logs = data.logs.filter(log => log.category === category);
     const today = logs.filter(log => dayKey(log.time) === dayKey(Date.now())).length;
     return `
       <div class="row ${today ? 'done' : ''}">
-        <div><b>${escapeHtml(habit)}</b><p>${today ? today + TEXT.today : TEXT.notToday}</p></div>
-        <span class="big ${habit === justSaved ? 'pop' : ''}">🔥 ${countStreak(logs)}</span>
+        <div><b>${escapeHtml(category)}</b><p>${today ? today + TEXT.today : TEXT.notToday}</p></div>
+        <span class="big ${category === justSaved ? 'pop' : ''}">🔥 ${countStreak(logs)}</span>
       </div>`;
   });
-  return `<h1>${TEXT.streaks}</h1>` + updateNotice() + (cards.join('') || `<p>${TEXT.noHabits}</p>`);
+  return `<h1>${TEXT.streaks}</h1>` + updateNotice() + (cards.join('') || `<p>${TEXT.noCategories}</p>`);
 }
 
 function photoTile(log) {
   return `
     <figure data-open="${data.logs.indexOf(log)}">
-      <img src="${escapeHtml(log.photo)}" alt="${escapeHtml(log.habit)}">
+      <img src="${escapeHtml(log.photo)}" alt="${escapeHtml(log.category)}">
       <figcaption>${log.fav ? '♥ ' : ''}${groupByDay ? clock(log.time) : new Date(log.time).toLocaleDateString([], { day: 'numeric', month: 'short' }) + ' ' + clock(log.time)}</figcaption>
     </figure>`;
 }
@@ -315,7 +330,7 @@ function memoriesScreen() {
 
   const groups = new Map();
   for (const log of logs) {
-    const name = groupByDay ? longDate(log.time) : log.habit;
+    const name = groupByDay ? longDate(log.time) : log.category;
     if (!groups.has(name)) groups.set(name, []);
     groups.get(name).push(log);
   }
@@ -329,7 +344,7 @@ function memoriesScreen() {
   return `
     <h1>${TEXT.memories}</h1>
     ${segment(onlyFavorites, ['showAll', 'all'], ['showFavorites', 'favorites'])}
-    ${segment(groupByDay, ['groupHabit', 'byHabit'], ['groupDay', 'byDay'])}
+    ${segment(groupByDay, ['groupCategory', 'byCategory'], ['groupDay', 'byDay'])}
     <div id="results">${sections.join('') || `<p>${empty}</p>`}</div>`;
 }
 
@@ -349,18 +364,18 @@ function statsScreen() {
 }
 
 function settingsScreen() {
-  const habits = data.habits.map((habit, index) => `
+  const categories = data.categories.map((category, index) => `
     <div class="row">
-      <div>${escapeHtml(habit)}</div>
-      <button data-action="removeHabit" data-index="${index}">${TEXT.remove}</button>
+      <div>${escapeHtml(category)}</div>
+      <button data-action="removeCategory" data-index="${index}">${TEXT.remove}</button>
     </div>`);
   return `
     <h1>${TEXT.settings}</h1>
     ${updateNotice()}
-    <h2>${TEXT.habits}</h2>
-    ${habits.join('')}
-    <input id="name" placeholder="${TEXT.newHabit}" maxlength="30">
-    <button class="hot" data-action="addHabit">${TEXT.addHabit}</button>
+    <h2>${TEXT.categories}</h2>
+    ${categories.join('')}
+    <input id="name" placeholder="${TEXT.newCategory}" maxlength="30">
+    <button class="hot" data-action="addCategory">${TEXT.addCategory}</button>
     <h2>${TEXT.backup}</h2>
     <div class="two">
       <button data-action="backup">${TEXT.saveBackup}</button>
@@ -426,10 +441,10 @@ function openSheet(html) {
 }
 
 function newProofSheet() {
-  const options = data.habits.map(habit => `<option>${escapeHtml(habit)}</option>`);
+  const options = data.categories.map(category => `<option>${escapeHtml(category)}</option>`);
   openSheet(`
     <img src="${newPhoto}" alt="Your proof">
-    <select id="habit">${options.join('')}</select>
+    <select id="category">${options.join('')}</select>
     <input id="note" placeholder="${TEXT.question}">
     <div class="two">
       <button data-action="close">${TEXT.discard}</button>
@@ -441,7 +456,7 @@ function photoSheet(index) {
   const log = data.logs[index];
   openSheet(`
     <img src="${escapeHtml(log.photo)}" alt="Proof">
-    <h2>${escapeHtml(log.habit)}</h2>
+    <h2>${escapeHtml(log.category)}</h2>
     <p>${longDate(log.time)}, ${clock(log.time)}</p>
     <p>${escapeHtml(log.note || TEXT.noNote)}</p>
     <div class="two">
@@ -491,7 +506,7 @@ async function switchMemories(button, change, direction) {
 }
 
 const actions = {
-  groupHabit() {
+  groupCategory() {
     groupByDay = false;
     render('enter');
   },
@@ -506,8 +521,8 @@ const actions = {
   close: () => closeSheet(),
 
   saveProof() {
-    justSaved = $('#habit').value;
-    data.logs.push({ habit: justSaved, note: $('#note').value.trim(), time: Date.now(), photo: newPhoto });
+    justSaved = $('#category').value;
+    data.logs.push({ category: justSaved, note: $('#note').value.trim(), time: Date.now(), photo: newPhoto });
     saveData();
     closeSheet();
     goTo('home');
@@ -516,7 +531,7 @@ const actions = {
 
   showAll: button => switchMemories(button, () => onlyFavorites = false, -1),
   showFavorites: button => switchMemories(button, () => onlyFavorites = true, 1),
-  groupHabit: button => switchMemories(button, () => groupByDay = false, -1),
+  groupCategory: button => switchMemories(button, () => groupByDay = false, -1),
   groupDay: button => switchMemories(button, () => groupByDay = true, 1),
 
   favorite(button) {
@@ -538,16 +553,16 @@ const actions = {
     render();
   },
 
-  addHabit() {
+  addCategory() {
     const name = $('#name').value.trim();
-    if (!name || data.habits.includes(name)) return;
-    data.habits.push(name);
+    if (!name || data.categories.includes(name)) return;
+    data.categories.push(name);
     saveData();
     render();
   },
 
-  removeHabit(button) {
-    data.habits.splice(button.dataset.index, 1);
+  removeCategory(button) {
+    data.categories.splice(button.dataset.index, 1);
     saveData();
     render();
   },
@@ -571,7 +586,7 @@ document.onclick = event => {
   if (action) actions[action](target);
   if (open !== undefined) photoSheet(open);
   if (target.id === 'shutter') {
-    if (data.habits.length) $('#camera').click();
+    if (data.categories.length) $('#camera').click();
     else goTo('settings');
   }
 };
@@ -718,8 +733,8 @@ $('#restore').onchange = async event => {
   event.target.value = '';
   if (!file) return;
   try {
-    const backup = JSON.parse(await file.text());
-    if (!Array.isArray(backup.habits) || !Array.isArray(backup.logs)) throw new Error();
+    const backup = upgradeData(JSON.parse(await file.text()));
+    if (!Array.isArray(backup.categories) || !Array.isArray(backup.logs)) throw new Error();
     data = backup;
     saveData();
     render();
@@ -732,7 +747,7 @@ $('#restore').onchange = async event => {
 async function start() {
   try {
     database = await openDatabase();
-    data = (await loadData()) || data;
+    data = upgradeData((await loadData()) || data);
     navigator.storage?.persist?.();
     render('enter');
     checkForUpdate();
